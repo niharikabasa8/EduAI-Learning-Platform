@@ -150,3 +150,8 @@ SQLite database (`database/edumate.db`) is initialized automatically on startup 
 - `study_plans`: Saved study roadmaps with target daily hours and duration.
 - `study_tasks`: Individual daily study tasks linked to plans with completion tracking.
 - `doubt_history`: Persistent student Q&A history with structured AI explanations.
+
+## AI Tools Disclosure
+
+AI-assisted development tools, including ChatGPT, were used during development for coding assistance, debugging, documentation, and improving implementation quality. The team reviewed, tested, and integrated the generated suggestions into the project.
+
