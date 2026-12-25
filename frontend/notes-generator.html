@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Notes Generator – EduMate AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-wrapper">
+      <header id="app-topbar" class="topbar"></header>
+
+      <main class="page-content">
+        <div id="demo-mode-banner" class="alert alert-warning" style="display:none;"></div>
+
+        <div class="planner-layout">
+          <!-- Left: Input Material / PDF Selector -->
+          <div style="display:flex; flex-direction:column; gap:20px;">
+            <section class="card">
+              <h2 class="card-title" style="margin-bottom:4px;">Generate Smart Study Notes</h2>
+              <p class="card-subtitle" style="margin-bottom:16px;">Turn lecture text, textbook chapters, or PDFs into organized notes</p>
+
+              <form id="notes-form">
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label class="form-label" for="notes-subject">Subject *</label>
+                    <input type="text" id="notes-subject" class="form-control" placeholder="e.g. Operating Systems" value="Computer Science" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="notes-style">Note Format</label>
+                    <select id="notes-style" class="form-control">
+                      <option value="Comprehensive" selected>Comprehensive Study Guide</option>
+                      <option value="Exam Cheat Sheet">High-Yield Exam Cheat Sheet</option>
+                      <option value="Beginner Friendly">Simplified Beginner Notes</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="notes-title">Topic / Title (Optional)</label>
+                  <input type="text" id="notes-title" class="form-control" placeholder="e.g. Memory Management & Paging" />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="notes-pdf-select">From Uploaded PDF (Optional)</label>
+                  <select id="notes-pdf-select" class="form-control">
+                    <option value="">Use Pasted Study Text Below</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="notes-quick-pdf">Or Upload a PDF Directly</label>
+                  <input type="file" id="notes-quick-pdf" accept=".pdf,application/pdf" class="form-control" style="padding:8px;" />
+                </div>
+
+                <div class="form-group" id="notes-text-group">
+                  <label class="form-label" for="notes-content">Paste Lecture Notes / Study Material</label>
+                  <textarea
+                    id="notes-content"
+                    class="form-control"
+                    rows="7"
+                    placeholder="Paste lengthy lecture notes, textbook paragraphs, or article content here (min 30 characters)..."
+                  ></textarea>
+                </div>
+
+                <button type="submit" id="generate-notes-btn" class="btn btn-primary" style="width:100%;">
+                  Generate Organized Notes
+                </button>
+              </form>
+            </section>
+
+            <!-- Saved Notes List -->
+            <section class="card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
+                <h3 class="card-title">Saved Notes</h3>
+                <input type="search" id="notes-search" class="form-control" placeholder="Search notes..." style="max-width:190px; padding:7px 10px; font-size:0.84rem;" />
+              </div>
+              <div id="saved-notes-list" class="thread-list" style="max-height:360px;">
+                <p style="color:var(--text-muted); font-size:0.85rem;">Loading saved notes...</p>
+              </div>
+            </section>
+          </div>
+
+          <!-- Right: Generated Notes Viewer & Downloader -->
+          <section class="card">
+            <div class="card-header" style="flex-wrap:wrap;">
+              <div>
+                <h2 class="card-title" id="viewer-title">Organized Notes Viewer</h2>
+                <p class="card-subtitle" id="viewer-meta">Select a saved note or generate new notes from text/PDF</p>
+              </div>
+              <div id="viewer-actions" style="display:none; gap:8px; flex-wrap:wrap;">
+                <button type="button" id="copy-notes-btn" class="btn btn-secondary btn-sm">Copy</button>
+                <a id="download-md-btn" href="#" class="btn btn-primary btn-sm">Download .md</a>
+                <a id="download-txt-btn" href="#" class="btn btn-secondary btn-sm">Download .txt</a>
+              </div>
+            </div>
+
+            <div id="notes-viewer-body">
+              <div class="empty-state">
+                <h3>No Notes Selected Yet</h3>
+                <p style="font-size:0.9rem;">Paste study material or pick a PDF on the left to automatically extract summaries, key points, definitions, and exam Q&amp;A.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/script.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      await EduMate.initAppShell("notes-generator", "Smart Notes Generator");
+
+      const form = document.getElementById("notes-form");
+      const subjectInput = document.getElementById("notes-subject");
+      const styleSelect = document.getElementById("notes-style");
+      const titleInput = document.getElementById("notes-title");
+      const pdfSelect = document.getElementById("notes-pdf-select");
+      const quickPdfInput = document.getElementById("notes-quick-pdf");
+      const contentInput = document.getElementById("notes-content");
+      const textGroup = document.getElementById("notes-text-group");
+      const generateBtn = document.getElementById("generate-notes-btn");
+
+      const searchInput = document.getElementById("notes-search");
+      const savedListEl = document.getElementById("saved-notes-list");
+      const viewerTitle = document.getElementById("viewer-title");
+      const viewerMeta = document.getElementById("viewer-meta");
+      const viewerActions = document.getElementById("viewer-actions");
+      const viewerBody = document.getElementById("notes-viewer-body");
+      const copyNotesBtn = document.getElementById("copy-notes-btn");
+      const dlMdBtn = document.getElementById("download-md-btn");
+      const dlTxtBtn = document.getElementById("download-txt-btn");
+
+      copyNotesBtn.innerHTML = `${EduMate.icons.copy} Copy`;
+
+      let savedNotes = [];
+      let activeNote = null;
+
+      pdfSelect.addEventListener("change", () => {
+        textGroup.style.display = pdfSelect.value ? "none" : "flex";
+      });
+
+      quickPdfInput.addEventListener("change", async () => {
+        const file = quickPdfInput.files[0];
+        if (!file) return;
+        const fd = new FormData();
+        fd.append("file", file);
+        EduMate.showToast("Uploading & extracting PDF...", "info");
+        try {
+          const res = await EduMate.apiFetch("/api/pdfs/upload", { method: "POST", body: fd });
+          await loadPdfDropdown(String(res.pdf.id));
+          EduMate.showToast(`PDF ready: ${res.pdf.filename} (${res.pdf.page_count} pages)`, "success");
+        } catch (err) {
+          EduMate.showToast(err.message, "error");
+        } finally {
+          quickPdfInput.value = "";
+        }
+      });
+
+      async function loadPdfDropdown(selectId = "") {
+        try {
+          const data = await EduMate.apiFetch("/api/pdfs");
+          const pdfs = data.pdfs || [];
+          pdfSelect.innerHTML = `<option value="">Use Pasted Study Text Below</option>`;
+          pdfs.forEach((p) => {
+            const opt = document.createElement("option");
+            opt.value = String(p.id);
+            opt.textContent = `${p.filename} (${p.page_count} pages)`;
+            pdfSelect.appendChild(opt);
+          });
+          if (selectId && pdfs.some((p) => String(p.id) === selectId)) {
+            pdfSelect.value = selectId;
+            textGroup.style.display = "none";
+          }
+        } catch (_) {}
+      }
+
+      function renderNoteViewer(noteItem) {
+        activeNote = noteItem;
+        const n = noteItem.notes || {};
+        viewerTitle.textContent = noteItem.title;
+        viewerMeta.textContent = `${noteItem.subject} • Source: ${noteItem.source_type === "pdf" ? "Uploaded PDF" : "Study Text"} • ${EduMate.formatDateShort(noteItem.created_at)}`;
+        viewerActions.style.display = "flex";
+        dlMdBtn.href = `/api/notes/${noteItem.id}/download?format=md`;
+        dlTxtBtn.href = `/api/notes/${noteItem.id}/download?format=txt`;
+
+        const keyPointsHtml = (n.key_points || []).map((kp) => `<li>${EduMate.formatRichText(kp)}</li>`).join("");
+        const defsHtml = (n.definitions || [])
+          .map(
+            (d) => `
+          <div class="definition-card">
+            <strong style="color:var(--primary); font-size:0.9rem;">${EduMate.escapeHtml(d.term)}</strong>
+            <p style="font-size:0.85rem; color:var(--text-secondary); margin-top:4px;">${EduMate.escapeHtml(d.definition)}</p>
+          </div>`
+          )
+          .join("");
+        const qaHtml = (n.important_questions || [])
+          .map(
+            (q, idx) => `
+          <div class="diff-card">
+            <div style="font-weight:700; font-size:0.9rem;">Q${idx + 1}. ${EduMate.escapeHtml(q.question)}</div>
+            <div style="font-size:0.87rem; color:var(--text-secondary); margin-top:6px;">
+              <strong>Answer:</strong> ${EduMate.escapeHtml(q.answer)}
+            </div>
+          </div>`
+          )
+          .join("");
+
+        viewerBody.innerHTML = `
+          <div class="fade-in-up" style="display:flex; flex-direction:column; gap:20px;">
+            <div class="alert alert-info" style="margin-bottom:0;">
+              <div>
+                <strong>Executive Summary:</strong>
+                <div style="margin-top:4px;">${EduMate.formatRichText(n.summary || "")}</div>
+              </div>
+            </div>
+
+            <div>
+              <h3 style="font-size:1rem; margin-bottom:10px;">Key Concepts &amp; Takeaways</h3>
+              <ul class="ai-answer-steps" style="list-style:disc; font-size:0.92rem;">${keyPointsHtml}</ul>
+            </div>
+
+            ${defsHtml ? `<div><h3 style="font-size:1rem; margin-bottom:10px;">Important Definitions &amp; Formulas</h3><div class="definition-grid">${defsHtml}</div></div>` : ""}
+
+            ${qaHtml ? `<div><h3 style="font-size:1rem; margin-bottom:10px;">Important Exam Questions</h3>${qaHtml}</div>` : ""}
+          </div>
+        `;
+      }
+
+      copyNotesBtn.addEventListener("click", () => {
+        if (!activeNote) return;
+        const n = activeNote.notes || {};
+        const plain = [
+          activeNote.title,
+          `Subject: ${activeNote.subject}`,
+          "",
+          "SUMMARY",
+          n.summary || "",
+          "",
+          "KEY POINTS",
+          ...(n.key_points || []).map((k) => `- ${k}`),
+          "",
+          "DEFINITIONS",
+          ...(n.definitions || []).map((d) => `- ${d.term}: ${d.definition}`),
+          "",
+          "EXAM QUESTIONS",
+          ...(n.important_questions || []).map((q, i) => `Q${i + 1}: ${q.question}\nA: ${q.answer}`),
+        ].join("\n");
+        EduMate.copyToClipboard(plain, "Notes copied to clipboard!");
+      });
+
+      function renderSavedList() {
+        if (!savedNotes.length) {
+          savedListEl.innerHTML = `<p style="color:var(--text-muted); font-size:0.85rem;">No saved notes match yet.</p>`;
+          return;
+        }
+        savedListEl.innerHTML = savedNotes
+          .map(
+            (n) => `
+          <div class="thread-item ${activeNote && activeNote.id === n.id ? "active" : ""}" data-note-id="${n.id}">
+            <div style="min-width:0; flex:1;">
+              <div class="thread-item-title">${EduMate.escapeHtml(n.title)}</div>
+              <div class="thread-item-meta">${EduMate.escapeHtml(n.subject)} • ${EduMate.formatDateShort(n.created_at)}</div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" data-del-note="${n.id}" title="Delete note" style="padding:4px 6px; color:var(--danger);">${EduMate.icons.trash}</button>
+          </div>`
+          )
+          .join("");
+
+        savedListEl.querySelectorAll("[data-note-id]").forEach((el) => {
+          el.addEventListener("click", (e) => {
+            if (e.target.closest("[data-del-note]")) return;
+            const found = savedNotes.find((x) => x.id === Number(el.dataset.noteId));
+            if (found) {
+              renderNoteViewer(found);
+              renderSavedList();
+            }
+          });
+        });
+
+        savedListEl.querySelectorAll("[data-del-note]").forEach((btn) => {
+          btn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            const id = Number(btn.dataset.delNote);
+            try {
+              await EduMate.apiFetch(`/api/notes/${id}`, { method: "DELETE" });
+              savedNotes = savedNotes.filter((x) => x.id !== id);
+              if (activeNote && activeNote.id === id) {
+                activeNote = savedNotes[0] || null;
+                if (activeNote) renderNoteViewer(activeNote);
+                else {
+                  viewerActions.style.display = "none";
+                  viewerTitle.textContent = "Organized Notes Viewer";
+                  viewerMeta.textContent = "Select a saved note or generate new notes from text/PDF";
+                  viewerBody.innerHTML = `<div class="empty-state"><h3>No Notes Selected Yet</h3><p>Generate new study notes on the left.</p></div>`;
+                }
+              }
+              renderSavedList();
+              EduMate.showToast("Note deleted.", "info");
+            } catch (err) {
+              EduMate.showToast(err.message, "error");
+            }
+          });
+        });
+      }
+
+      async function loadSavedNotes(query = "") {
+        try {
+          const url = query ? `/api/notes?q=${encodeURIComponent(query)}` : "/api/notes";
+          const data = await EduMate.apiFetch(url);
+          savedNotes = data.notes || [];
+          renderSavedList();
+          if (!activeNote && savedNotes.length) {
+            renderNoteViewer(savedNotes[0]);
+            renderSavedList();
+          }
+        } catch (err) {
+          EduMate.showToast("Failed to load saved notes.", "error");
+        }
+      }
+
+      searchInput.addEventListener("input", () => loadSavedNotes(searchInput.value.trim()));
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const pdfId = pdfSelect.value ? Number(pdfSelect.value) : null;
+        const content = contentInput.value.trim();
+        if (!pdfId && content.length < 30) {
+          EduMate.showToast("Please paste at least 30 characters of material or select a PDF.", "error");
+          return;
+        }
+
+        const orig = generateBtn.innerHTML;
+        generateBtn.disabled = true;
+        generateBtn.innerHTML = `<span class="spinner"></span> Organizing Notes...`;
+
+        try {
+          const res = await EduMate.apiFetch("/api/notes/generate", {
+            method: "POST",
+            body: JSON.stringify({
+              subject: subjectInput.value.trim() || "General",
+              title: titleInput.value.trim(),
+              focus_style: styleSelect.value,
+              content,
+              pdf_id: pdfId,
+            }),
+          });
+          savedNotes.unshift(res.note);
+          renderNoteViewer(res.note);
+          renderSavedList();
+          EduMate.showToast(res.notice || "Smart notes generated!", res.notice ? "info" : "success");
+        } catch (err) {
+          EduMate.showToast(err.message, "error");
+        } finally {
+          generateBtn.disabled = false;
+          generateBtn.innerHTML = orig;
+        }
+      });
+
+      const params = new URLSearchParams(window.location.search);
+      await loadPdfDropdown(params.get("pdf_id") || "");
+      await loadSavedNotes();
+    });
+  </script>
+</body>
+</html>

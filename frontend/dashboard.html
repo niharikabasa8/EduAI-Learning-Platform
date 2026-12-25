@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Dashboard – EduMate AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-wrapper">
+      <header id="app-topbar" class="topbar"></header>
+
+      <main class="page-content">
+        <div id="demo-mode-banner" class="alert alert-warning" style="display:none;"></div>
+
+        <!-- Personalized Welcome Banner -->
+        <section class="welcome-banner">
+          <div>
+            <h1 id="welcome-heading">Welcome back!</h1>
+            <p id="welcome-subtitle">Loading your personalized academic workspace...</p>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a href="/doubt-solver" class="btn btn-secondary">Ask AI Doubt Solver</a>
+            <a href="/code-debugger" class="btn btn-ghost" style="color:#FFF; border:1px solid rgba(255,255,255,0.4);">Debug Code</a>
+            <a href="/pdf-assistant" class="btn btn-ghost" style="color:#FFF; border:1px solid rgba(255,255,255,0.4);">Study PDF</a>
+          </div>
+        </section>
+
+        <div id="dashboard-reminders-banner" class="alert alert-info" style="display:none; justify-content:space-between; align-items:center;"></div>
+
+        <!-- 4 Core Statistics Cards -->
+        <section class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">Quizzes Completed</span>
+              <span class="stat-icon" style="background:var(--primary-soft); color:var(--primary);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              </span>
+            </div>
+            <div class="stat-value" id="stat-quizzes">0</div>
+            <div class="stat-foot" id="stat-doubts-foot">0 AI doubts • 0 debugs</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">Average Quiz Score</span>
+              <span class="stat-icon" style="background:var(--success-soft); color:var(--success);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              </span>
+            </div>
+            <div class="stat-value" id="stat-avg-score">0%</div>
+            <div class="stat-foot" id="stat-materials-foot">0 notes • 0 PDFs studied</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">Study Hours Logged</span>
+              <span class="stat-icon" style="background:var(--info-soft); color:var(--info);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </span>
+            </div>
+            <div class="stat-value" id="stat-study-hours">0h</div>
+            <div class="stat-foot" id="stat-tasks-foot">0/0 tasks completed</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">Learning Progress</span>
+              <span class="stat-icon" style="background:var(--warning-soft); color:#D97706;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+              </span>
+            </div>
+            <div class="stat-value" id="stat-progress">0%</div>
+            <div class="progress-track">
+              <div class="progress-fill" id="stat-progress-bar" style="width:0%;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Quick Access to All Learning Modules -->
+        <section style="margin-bottom:24px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h2 style="font-size:1.15rem;">AI Learning Workspace</h2>
+            <a href="/chat-history" class="btn btn-secondary btn-sm">Browse Chat History</a>
+          </div>
+          <div class="quick-modules-grid">
+            <a href="/doubt-solver" class="quick-module-card">
+              <div class="module-icon-box" style="background: linear-gradient(135deg, #4F46E5, #6366F1); width:42px; height:42px; margin-bottom:4px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </div>
+              <strong>AI Doubt Solver</strong>
+              <span style="font-size:0.84rem; color:var(--text-muted);">Step-by-step explanations & follow-ups</span>
+            </a>
+
+            <a href="/personal-tutor" class="quick-module-card">
+              <div class="module-icon-box" style="background: linear-gradient(135deg, #2563EB, #3B82F6); width:42px; height:42px; margin-bottom:4px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+              </div>
+              <strong>AI Personal Tutor</strong>
+              <span style="font-size:0.84rem; color:var(--text-muted);">Adaptive lessons tailored to your level</span>
+            </a>
+
+            <a href="/code-debugger" class="quick-module-card">
+              <div class="module-icon-box" style="background: linear-gradient(135deg, #0F172A, #334155); width:42px; height:42px; margin-bottom:4px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              </div>
+              <strong>AI Code Debugger</strong>
+              <span style="font-size:0.84rem; color:var(--text-muted);">Syntax & logic fixes, line-by-line guide</span>
+            </a>
+
+            <a href="/quiz-generator" class="quick-module-card">
+              <div class="module-icon-box" style="background: linear-gradient(135deg, #7C3AED, #A855F7); width:42px; height:42px; margin-bottom:4px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              </div>
+              <strong>Quiz Generator</strong>
+              <span style="font-size:0.84rem; color:var(--text-muted);">MCQs, short-answer & AI grading</span>
+            </a>
+
+            <a href="/notes-generator" class="quick-module-card">
+              <div class="module-icon-box" style="background: linear-gradient(135deg, #EC4899, #F43F5E); width:42px; height:42px; margin-bottom:4px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              </div>
+              <strong>Smart Notes Generator</strong>
+              <span style="font-size:0.84rem; color:var(--text-muted);">Summaries, definitions & downloadable notes</span>
+            </a>
+
+            <a href="/pdf-assistant" class="quick-module-card">
+              <div class="module-icon-box" style="background: linear-gradient(135deg, #F59E0B, #EA580C); width:42px; height:42px; margin-bottom:4px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              </div>
+              <strong>PDF Study Assistant</strong>
+              <span style="font-size:0.84rem; color:var(--text-muted);">Upload PDFs, ask Q&A with page citations</span>
+            </a>
+
+            <a href="/study-planner" class="quick-module-card">
+              <div class="module-icon-box" style="background: linear-gradient(135deg, #06B6D4, #0EA5E9); width:42px; height:42px; margin-bottom:4px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </div>
+              <strong>Study Planner</strong>
+              <span style="font-size:0.84rem; color:var(--text-muted);">Daily/weekly schedules & task reminders</span>
+            </a>
+
+            <a href="/progress" class="quick-module-card">
+              <div class="module-icon-box" style="background: linear-gradient(135deg, #10B981, #14B8A6); width:42px; height:42px; margin-bottom:4px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+              </div>
+              <strong>Performance Analytics</strong>
+              <span style="font-size:0.84rem; color:var(--text-muted);">Charts, weak topics & AI study advice</span>
+            </a>
+          </div>
+        </section>
+
+        <!-- Recent Activity + Upcoming Tasks -->
+        <section class="dashboard-split">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Recent Activity</h3>
+                <p class="card-subtitle">Your latest quizzes, completed study tasks, and AI tutor sessions</p>
+              </div>
+              <a href="/progress" class="btn btn-secondary btn-sm">Full Report</a>
+            </div>
+            <div id="recent-activity-list" class="activity-list">
+              <p style="color:var(--text-muted);">Loading recent activity...</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Up Next in Study Plan</h3>
+                <p class="card-subtitle">Check off tasks directly from your dashboard</p>
+              </div>
+              <a href="/study-planner" class="btn btn-secondary btn-sm">Open Planner</a>
+            </div>
+            <div id="upcoming-tasks-list">
+              <p style="color:var(--text-muted);">Loading upcoming tasks...</p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/script.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      await EduMate.initAppShell("dashboard", "Student Dashboard");
+      await loadDashboardData();
+    });
+
+    async function loadDashboardData() {
+      try {
+        const data = await EduMate.apiFetch("/api/dashboard");
+        const u = data.user;
+        const s = data.stats;
+
+        document.getElementById("welcome-heading").textContent = `Welcome back, ${u.full_name.split(" ")[0]}!`;
+        const metaParts = [u.major, u.semester, u.college].filter(Boolean);
+        document.getElementById("welcome-subtitle").textContent = metaParts.length
+          ? `${metaParts.join(" • ")} — Learn Smarter. Grow Faster.`
+          : "Track your quizzes, daily study tasks, and AI tutor progress in one place.";
+
+        document.getElementById("stat-quizzes").textContent = s.total_quizzes;
+        document.getElementById("stat-doubts-foot").textContent = `${s.doubts_asked} AI doubts • ${s.code_debugs || 0} debugs`;
+        document.getElementById("stat-avg-score").textContent = `${s.average_score}%`;
+        document.getElementById("stat-materials-foot").textContent = `${s.notes_created || 0} notes • ${s.pdfs_uploaded || 0} PDFs studied`;
+        document.getElementById("stat-study-hours").textContent = `${s.study_hours}h`;
+        document.getElementById("stat-tasks-foot").textContent = `${s.tasks_completed}/${s.tasks_total} study tasks completed`;
+        document.getElementById("stat-progress").textContent = `${s.learning_progress}%`;
+        document.getElementById("stat-progress-bar").style.width = `${Math.min(100, s.learning_progress)}%`;
+
+        const remBanner = document.getElementById("dashboard-reminders-banner");
+        if (remBanner && data.reminders && data.reminders.length) {
+          const nextRem = data.reminders[0];
+          remBanner.style.display = "flex";
+          remBanner.innerHTML = `
+            <div>
+              <strong>Upcoming Study Reminder:</strong> ${EduMate.escapeHtml(nextRem.task_title)}
+              <span style="opacity:0.85;">(${EduMate.escapeHtml(nextRem.subject)}${nextRem.due_date ? " • Due " + EduMate.escapeHtml(nextRem.due_date) : ""}${nextRem.reminder_time ? " at " + EduMate.escapeHtml(nextRem.reminder_time) : ""})</span>
+            </div>
+            <a href="/study-planner" class="btn btn-secondary btn-sm">Open Planner</a>
+          `;
+        }
+
+        // Recent Activity
+        const actEl = document.getElementById("recent-activity-list");
+        if (!data.recent_activity.length) {
+          actEl.innerHTML = `<p style="color:var(--text-muted);">No activity yet. Ask a doubt, debug code, or generate your first quiz!</p>`;
+        } else {
+          actEl.innerHTML = data.recent_activity
+            .map((a) => {
+              const badgeMap = {
+                quiz: ["Quiz", "badge-primary"],
+                task: ["Task", "badge-success"],
+                doubt: ["Chat", "badge-info"],
+                debug: ["Debug", "badge-warning"],
+                notes: ["Notes", "badge-primary"],
+                pdf: ["PDF", "badge-info"],
+              };
+              const [label, cls] = badgeMap[a.type] || ["Activity", "badge-primary"];
+              return `
+                <div class="activity-item" style="justify-content:space-between;">
+                  <div style="display:flex; gap:12px; align-items:flex-start;">
+                    <span class="badge ${cls}" style="margin-top:2px;">${label}</span>
+                    <div>
+                      <div style="font-weight:600; font-size:0.93rem;">${EduMate.escapeHtml(a.title)}</div>
+                      <div style="font-size:0.83rem; color:var(--text-muted);">${EduMate.escapeHtml(a.subtitle)}</div>
+                    </div>
+                  </div>
+                  <span style="font-size:0.78rem; color:var(--text-muted); white-space:nowrap;">${EduMate.formatRelativeTime(a.timestamp)}</span>
+                </div>`;
+            })
+            .join("");
+        }
+
+        // Upcoming Tasks
+        const tasksEl = document.getElementById("upcoming-tasks-list");
+        if (!data.upcoming_tasks.length) {
+          tasksEl.innerHTML = `
+            <div style="text-align:center; padding:24px; color:var(--text-muted);">
+              <p style="margin-bottom:12px;">No pending study tasks right now.</p>
+              <a href="/study-planner" class="btn btn-primary btn-sm">Generate AI Study Plan</a>
+            </div>`;
+        } else {
+          tasksEl.innerHTML = data.upcoming_tasks
+            .map(
+              (t) => `
+            <div class="task-item">
+              <div style="display:flex; gap:10px; align-items:flex-start;">
+                <input type="checkbox" class="task-checkbox" data-dash-task="${t.id}" />
+                <div>
+                  <div class="task-title-text" style="font-weight:600; font-size:0.9rem;">${EduMate.escapeHtml(t.task_title)}</div>
+                  <div style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">
+                    ${EduMate.escapeHtml(t.day_label)} • ${EduMate.escapeHtml(t.subject)} • ${t.duration_minutes}m
+                  </div>
+                </div>
+              </div>
+              <span class="badge ${t.priority === "High" ? "badge-danger" : "badge-warning"}">${EduMate.escapeHtml(t.priority)}</span>
+            </div>`
+            )
+            .join("");
+
+          tasksEl.querySelectorAll("[data-dash-task]").forEach((cb) => {
+            cb.addEventListener("change", async () => {
+              const id = Number(cb.dataset.dashTask);
+              try {
+                await EduMate.apiFetch(`/api/planner/tasks/${id}`, {
+                  method: "PATCH",
+                  body: JSON.stringify({ completed: cb.checked }),
+                });
+                EduMate.showToast("Task completed! Progress updated.", "success");
+                await loadDashboardData();
+              } catch (err) {
+                cb.checked = !cb.checked;
+                EduMate.showToast(err.message, "error");
+              }
+            });
+          });
+        }
+      } catch (err) {
+        EduMate.showToast("Failed to load dashboard summary.", "error");
+      }
+    }
+  </script>
+</body>
+</html>

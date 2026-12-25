@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Code Debugger – EduMate AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-wrapper">
+      <header id="app-topbar" class="topbar"></header>
+
+      <main class="page-content">
+        <div id="demo-mode-banner" class="alert alert-warning" style="display:none;"></div>
+
+        <div class="debugger-grid">
+          <!-- Left: Code Input & Presets -->
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Paste Code to Debug</h2>
+                <p class="card-subtitle">Detects syntax &amp; logical errors, explains root causes, and walks through fixes line by line</p>
+              </div>
+            </div>
+
+            <form id="debug-form">
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label class="form-label" for="dbg-lang">Programming Language</label>
+                  <select id="dbg-lang" class="form-control">
+                    <option value="Python">Python</option>
+                    <option value="Java">Java</option>
+                    <option value="C">C</option>
+                    <option value="C++">C++</option>
+                    <option value="JavaScript">JavaScript</option>
+                    <option value="TypeScript">TypeScript</option>
+                    <option value="SQL">SQL</option>
+                    <option value="Go">Go</option>
+                    <option value="Auto-Detect">Auto-Detect Language</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="dbg-expected">Expected Behavior (Optional)</label>
+                  <input type="text" id="dbg-expected" class="form-control" placeholder="e.g. Return sum of even numbers" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="dbg-code">Source Code *</label>
+                <textarea
+                  id="dbg-code"
+                  class="form-control code-editor-textarea"
+                  placeholder="Paste your Python, Java, C, C++, or JavaScript code here..."
+                  required
+                ></textarea>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="dbg-error">Compiler / Runtime Error Message (Optional)</label>
+                <input type="text" id="dbg-error" class="form-control" placeholder="e.g. IndexError: list index out of range" />
+              </div>
+
+              <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+                <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+                  <span style="font-size:0.8rem; color:var(--text-muted); font-weight:600;">Examples:</span>
+                  <button type="button" class="btn btn-secondary btn-sm" data-preset="python">Python Bug</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-preset="java">Java Bug</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-preset="cpp">C++ Bug</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-preset="js">JS Bug</button>
+                </div>
+                <button type="submit" id="debug-submit-btn" class="btn btn-primary">Analyze &amp; Debug Code</button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Right: Analysis Output -->
+          <section class="card" id="debug-result-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" id="dbg-res-title">AI Debug Report</h2>
+                <p class="card-subtitle" id="dbg-res-sub">Submit code on the left to see issues, fixes, diffs, and line-by-line explanations</p>
+              </div>
+              <div id="dbg-res-badges" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+            </div>
+
+            <div id="debug-result-body">
+              <div class="empty-state">
+                <h3>Ready to Inspect Your Code</h3>
+                <p style="font-size:0.9rem;">Paste any buggy snippet or click one of the language example buttons to get instant syntax &amp; logic debugging.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Saved Debug History -->
+        <section class="card" style="margin-top:24px;">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Recent Debug Sessions</h3>
+              <p class="card-subtitle">Reopen any previous code analysis or remove old entries</p>
+            </div>
+          </div>
+          <div id="debug-history-list" class="activity-list">
+            <p style="color:var(--text-muted);">Loading debug history...</p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/script.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      await EduMate.initAppShell("code-debugger", "AI Code Debugger");
+
+      const form = document.getElementById("debug-form");
+      const langSelect = document.getElementById("dbg-lang");
+      const codeInput = document.getElementById("dbg-code");
+      const errorInput = document.getElementById("dbg-error");
+      const expectedInput = document.getElementById("dbg-expected");
+      const submitBtn = document.getElementById("debug-submit-btn");
+      const resTitle = document.getElementById("dbg-res-title");
+      const resSub = document.getElementById("dbg-res-sub");
+      const resBadges = document.getElementById("dbg-res-badges");
+      const resBody = document.getElementById("debug-result-body");
+      const historyListEl = document.getElementById("debug-history-list");
+
+      const presets = {
+        python: {
+          lang: "Python",
+          expected: "Compute average of a list of numbers",
+          error: "ZeroDivisionError / Off-by-one bug",
+          code: `def calculate_average(nums):\n    total = 0\n    for i in range(1, len(nums)):\n        total += nums[i]\n    return total / len(nums)\n\nprint(calculate_average([10, 20, 30]))\nprint(calculate_average([]))`,
+        },
+        java: {
+          lang: "Java",
+          expected: "Check if a string is a palindrome",
+          error: "NullPointerException / string comparison bug",
+          code: `public class Main {\n    public static boolean isPalindrome(String s) {\n        String rev = "";\n        for (int i = s.length(); i >= 0; i--) {\n            rev += s.charAt(i);\n        }\n        return rev == s;\n    }\n    public static void main(String[] args) {\n        System.out.println(isPalindrome("radar"));\n    }\n}`,
+        },
+        cpp: {
+          lang: "C++",
+          expected: "Binary search returning index of target",
+          error: "Infinite loop or wrong mid calculation",
+          code: `#include <iostream>\n#include <vector>\nusing namespace std;\n\nint binarySearch(vector<int>& arr, int target) {\n    int left = 0, right = arr.size();\n    while (left < right) {\n        int mid = (left + right) / 2;\n        if (arr[mid] == target) return mid;\n        if (arr[mid] < target) left = mid;\n        else right = mid - 1;\n    }\n    return -1;\n}`,
+        },
+        js: {
+          lang: "JavaScript",
+          expected: "Filter even numbers and double them",
+          error: "Returns undefined items or mutates array unexpectedly",
+          code: `function doubleEvens(arr) {\n  const result = arr.map((n) => {\n    if (n % 2 = 0) {\n      return n * 2;\n    }\n  });\n  return result;\n}\nconsole.log(doubleEvens([1, 2, 3, 4]));`,
+        },
+      };
+
+      document.querySelectorAll("[data-preset]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = presets[btn.dataset.preset];
+          if (!p) return;
+          langSelect.value = p.lang;
+          codeInput.value = p.code;
+          errorInput.value = p.error;
+          expectedInput.value = p.expected;
+        });
+      });
+
+      function renderAnalysis(item) {
+        const a = item.analysis || {};
+        resTitle.textContent = a.title || "AI Debug Report";
+        resSub.textContent = `${a.language || "Code"} • Time: ${a.complexity?.time || "N/A"} • Space: ${a.complexity?.space || "N/A"}`;
+
+        const errTypes = (a.error_types || []).map((t) => `<span class="badge badge-danger">${EduMate.escapeHtml(t)}</span>`).join("");
+        const modeBadge = item.is_demo
+          ? `<span class="badge badge-warning">Safe Demo Mode</span>`
+          : `<span class="badge badge-success">Live AI</span>`;
+        resBadges.innerHTML = errTypes + modeBadge;
+
+        const issuesHtml = (a.issues || []).length
+          ? a.issues
+              .map(
+                (iss) => `
+              <div class="diff-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                  <strong>Line ${EduMate.escapeHtml(iss.line)}: ${EduMate.escapeHtml(iss.message)}</strong>
+                  <span class="badge ${iss.severity === "High" ? "badge-danger" : "badge-warning"}">${EduMate.escapeHtml(iss.type)} • ${EduMate.escapeHtml(iss.severity)}</span>
+                </div>
+                <p style="font-size:0.86rem; color:var(--text-secondary); margin-top:6px;">${EduMate.escapeHtml(iss.why)}</p>
+              </div>`
+              )
+              .join("")
+          : `<div class="alert alert-success"><div>No syntax or logical errors detected!</div></div>`;
+
+        const changesHtml = (a.changes || []).length
+          ? a.changes
+              .map(
+                (ch) => `
+              <div class="diff-card">
+                <div style="font-weight:600; font-size:0.85rem;">${EduMate.escapeHtml(ch.line_ref)} — ${EduMate.escapeHtml(ch.reason)}</div>
+                ${ch.before ? `<div class="diff-before">- ${EduMate.escapeHtml(ch.before)}</div>` : ""}
+                ${ch.after ? `<div class="diff-after">+ ${EduMate.escapeHtml(ch.after)}</div>` : ""}
+              </div>`
+              )
+              .join("")
+          : "";
+
+        const linesHtml = (a.line_by_line || [])
+          .map(
+            (ln) => `
+          <div class="line-explain-row">
+            <span class="line-num-pill">L${EduMate.escapeHtml(ln.line_number)}</span>
+            <div>
+              <code class="inline-code">${EduMate.escapeHtml(ln.code || "")}</code>
+              <div style="color:var(--text-secondary); margin-top:4px; font-size:0.84rem;">${EduMate.escapeHtml(ln.explanation)}</div>
+            </div>
+          </div>`
+          )
+          .join("");
+
+        const practicesHtml = (a.best_practices || [])
+          .map((bp) => `<li>${EduMate.escapeHtml(bp)}</li>`)
+          .join("");
+
+        resBody.innerHTML = `
+          <div class="fade-in-up" style="display:flex; flex-direction:column; gap:18px;">
+            <div class="alert alert-info" style="margin-bottom:0;">
+              <div><strong>Why the Error Occurred:</strong> ${EduMate.escapeHtml(a.root_cause_summary)}</div>
+            </div>
+
+            <div>
+              <h4 style="font-size:0.92rem; margin-bottom:8px;">Detected Issues</h4>
+              ${issuesHtml}
+            </div>
+
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <h4 style="font-size:0.92rem;">Corrected Code</h4>
+                <button type="button" id="copy-fixed-code-btn" class="btn btn-secondary btn-sm">${EduMate.icons.copy} Copy Code</button>
+              </div>
+              <div class="code-block-wrap">
+                <span class="code-lang-tag">${EduMate.escapeHtml(a.language || "Code")}</span>
+                <pre class="code-block"><code>${EduMate.escapeHtml(a.corrected_code || "")}</code></pre>
+              </div>
+            </div>
+
+            ${changesHtml ? `<div><h4 style="font-size:0.92rem; margin-bottom:8px;">Highlighted Changes (Before &rarr; After)</h4>${changesHtml}</div>` : ""}
+
+            <div>
+              <h4 style="font-size:0.92rem; margin-bottom:8px;">Line-by-Line Explanation</h4>
+              <div style="border:1px solid var(--border-color); border-radius:var(--radius-md); background:var(--bg-canvas); max-height:320px; overflow-y:auto;">
+                ${linesHtml}
+              </div>
+            </div>
+
+            <div>
+              <h4 style="font-size:0.92rem; margin-bottom:6px;">Better Coding Practices</h4>
+              <ul class="ai-answer-steps" style="list-style:disc; font-size:0.88rem; color:var(--text-secondary);">${practicesHtml}</ul>
+            </div>
+          </div>
+        `;
+
+        const copyBtn = document.getElementById("copy-fixed-code-btn");
+        if (copyBtn) {
+          copyBtn.addEventListener("click", () => EduMate.copyToClipboard(a.corrected_code || "", "Corrected code copied!"));
+        }
+      }
+
+      async function loadHistory() {
+        try {
+          const data = await EduMate.apiFetch("/api/debugger/history");
+          const items = data.history || [];
+          if (!items.length) {
+            historyListEl.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem;">No debug sessions saved yet.</p>`;
+            return;
+          }
+          historyListEl.innerHTML = items
+            .map(
+              (item) => `
+            <div class="activity-item" style="justify-content:space-between; align-items:center; flex-wrap:wrap;">
+              <div>
+                <strong>${EduMate.escapeHtml(item.title)}</strong>
+                <div style="font-size:0.82rem; color:var(--text-muted);">
+                  ${EduMate.escapeHtml(item.language)} • ${EduMate.formatRelativeTime(item.created_at)}
+                </div>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button type="button" class="btn btn-secondary btn-sm" data-open-dbg="${item.id}">View Report</button>
+                <button type="button" class="btn btn-danger-soft btn-sm" data-del-dbg="${item.id}">${EduMate.icons.trash}</button>
+              </div>
+            </div>`
+            )
+            .join("");
+
+          historyListEl.querySelectorAll("[data-open-dbg]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const found = items.find((x) => x.id === Number(btn.dataset.openDbg));
+              if (!found) return;
+              langSelect.value = [...langSelect.options].some((o) => o.value === found.language) ? found.language : "Auto-Detect";
+              codeInput.value = found.original_code;
+              errorInput.value = found.error_message || "";
+              renderAnalysis(found);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            });
+          });
+
+          historyListEl.querySelectorAll("[data-del-dbg]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const id = Number(btn.dataset.delDbg);
+              try {
+                await EduMate.apiFetch(`/api/debugger/history/${id}`, { method: "DELETE" });
+                EduMate.showToast("Debug session deleted.", "info");
+                await loadHistory();
+              } catch (err) {
+                EduMate.showToast(err.message, "error");
+              }
+            });
+          });
+        } catch (err) {
+          historyListEl.innerHTML = `<p style="color:var(--danger);">Failed to load debug history.</p>`;
+        }
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const code = codeInput.value;
+        if (code.trim().length < 4) {
+          EduMate.showToast("Please paste at least 4 characters of code.", "error");
+          return;
+        }
+
+        const orig = submitBtn.innerHTML;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<span class="spinner"></span> Analyzing...`;
+        resBody.innerHTML = `<div style="display:flex; align-items:center; justify-content:center; gap:12px; padding:60px 20px;"><span class="spinner spinner-primary"></span><span>Inspecting syntax, logic, and best practices...</span></div>`;
+
+        try {
+          const res = await EduMate.apiFetch("/api/debugger/analyze", {
+            method: "POST",
+            body: JSON.stringify({
+              code,
+              language: langSelect.value,
+              error_message: errorInput.value.trim(),
+              expected_behavior: expectedInput.value.trim(),
+            }),
+          });
+          renderAnalysis(res);
+          await loadHistory();
+          EduMate.showToast(res.notice || "Code analysis complete!", res.notice ? "info" : "success");
+        } catch (err) {
+          resBody.innerHTML = `<div class="alert alert-danger"><div>${EduMate.escapeHtml(err.message)}</div></div>`;
+          EduMate.showToast(err.message, "error");
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = orig;
+        }
+      });
+
+      await loadHistory();
+    });
+  </script>
+</body>
+</html>

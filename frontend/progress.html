@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Performance Tracker – EduMate AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-layout">
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-wrapper">
+      <header id="app-topbar" class="topbar"></header>
+
+      <main class="page-content">
+        <div id="demo-mode-banner" class="alert alert-warning" style="display:none;"></div>
+
+        <!-- KPI Row -->
+        <section class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Average Quiz Score</span>
+            <div class="stat-value gradient-text" id="prog-avg-score">0%</div>
+            <span class="stat-foot">Overall assessment mastery</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Quizzes Completed</span>
+            <div class="stat-value" id="prog-quizzes">0</div>
+            <span class="stat-foot">Saved in SQLite history</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Study Tasks Done</span>
+            <div class="stat-value" id="prog-tasks">0/0</div>
+            <span class="stat-foot">Planner execution rate</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Focused Study Hours</span>
+            <div class="stat-value" id="prog-hours">0h</div>
+            <span class="stat-foot">Tasks + timed quizzes</span>
+          </div>
+        </section>
+
+        <!-- Charts Grid -->
+        <section class="charts-grid">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Quiz Score Progression</h3>
+                <p class="card-subtitle">Chronological percentage trend across quizzes</p>
+              </div>
+            </div>
+            <div class="chart-box">
+              <canvas id="score-trend-chart"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Subject Mastery Comparison</h3>
+                <p class="card-subtitle">Average quiz performance per subject</p>
+              </div>
+            </div>
+            <div class="chart-box">
+              <canvas id="subject-bar-chart"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <section class="charts-grid">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Study Plan Task Completion</h3>
+                <p class="card-subtitle">Completed vs pending study blocks</p>
+              </div>
+            </div>
+            <div class="chart-box" style="height:240px;">
+              <canvas id="tasks-doughnut-chart"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Study Hours by Subject</h3>
+                <p class="card-subtitle">Logged study time across completed topics</p>
+              </div>
+            </div>
+            <div class="chart-box" style="height:240px;">
+              <canvas id="hours-bar-chart"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <section class="charts-grid">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Topics Needing Practice (&lt; 75%)</h3>
+                <p class="card-subtitle">Launch a targeted quiz or tutor session to strengthen weak areas</p>
+              </div>
+            </div>
+            <div id="weak-topics-list" class="activity-list" style="margin-bottom:18px;"></div>
+
+            <h4 style="font-size:0.9rem; color:var(--text-muted); margin-bottom:10px;">Strong Mastery Topics (&ge; 75%)</h4>
+            <div id="strong-topics-list" class="activity-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Completed Topics &amp; Study Activity</h3>
+                <p class="card-subtitle">Track finished syllabus topics and AI workspace engagement</p>
+              </div>
+            </div>
+            <div class="stats-grid" style="grid-template-columns:repeat(2, minmax(0, 1fr)); margin-bottom:16px;">
+              <div class="definition-card">
+                <small style="color:var(--text-muted);">AI Conversations</small>
+                <div style="font-size:1.35rem; font-weight:800;" id="prog-convs">0</div>
+              </div>
+              <div class="definition-card">
+                <small style="color:var(--text-muted);">Code Snippets Debugged</small>
+                <div style="font-size:1.35rem; font-weight:800;" id="prog-debugs">0</div>
+              </div>
+              <div class="definition-card">
+                <small style="color:var(--text-muted);">Smart Notes Created</small>
+                <div style="font-size:1.35rem; font-weight:800;" id="prog-notes">0</div>
+              </div>
+              <div class="definition-card">
+                <small style="color:var(--text-muted);">PDFs Analyzed</small>
+                <div style="font-size:1.35rem; font-weight:800;" id="prog-pdfs">0</div>
+              </div>
+            </div>
+            <h4 style="font-size:0.9rem; color:var(--text-muted); margin-bottom:10px;">Completed Study Topics</h4>
+            <div id="completed-topics-list" class="chips-wrap"></div>
+          </div>
+        </section>
+
+        <!-- AI Improvement Suggestions -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">AI Improvement Suggestions</h3>
+              <p class="card-subtitle">Actionable study coaching personalized from your SQLite quiz & task records</p>
+            </div>
+            <button type="button" id="refresh-insights-btn" class="btn btn-primary btn-sm">
+              Refresh AI Insights
+            </button>
+          </div>
+          <div id="ai-recommendations-list" class="activity-list"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/script.js"></script>
+  <script src="/js/progress.js"></script>
+</body>
+</html>

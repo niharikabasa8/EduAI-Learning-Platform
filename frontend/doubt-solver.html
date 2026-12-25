@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Doubt Solver – EduMate AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .chat-bubble-error {
+      align-self: flex-start;
+      max-width: 88%;
+      background: var(--danger-soft);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: var(--danger);
+      padding: 14px 18px;
+      border-radius: 18px 18px 18px 4px;
+      font-size: 0.92rem;
+    }
+    [data-theme="dark"] .chat-bubble-error {
+      color: #FCA5A5;
+    }
+    .typing-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .typing-dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--primary);
+      animation: edumateBounce 1.2s infinite ease-in-out;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes edumateBounce {
+      0%, 80%, 100% { transform: scale(0.65); opacity: 0.45; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+    .chat-bubble-ai, .chat-bubble-user {
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-layout">
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-wrapper">
+      <header id="app-topbar" class="topbar"></header>
+
+      <main class="page-content">
+        <div id="demo-mode-banner" class="alert alert-warning" style="display:none;"></div>
+
+        <div class="chat-workspace">
+          <!-- Left Controls & Conversation Threads -->
+          <aside class="card" style="display:flex; flex-direction:column; gap:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <h3 class="card-title">Doubt Solver</h3>
+                <p class="card-subtitle">Multi-turn academic Q&amp;A</p>
+              </div>
+              <button type="button" id="new-conv-btn" class="btn btn-primary btn-sm">+ New Chat</button>
+            </div>
+
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="doubt-subject">Subject</label>
+              <select id="doubt-subject" class="form-control">
+                <option value="Programming & CS">Programming &amp; CS</option>
+                <option value="Java">Java</option>
+                <option value="Python">Python</option>
+                <option value="SQL & Databases">SQL &amp; Databases</option>
+                <option value="Data Structures & Algorithms">Data Structures &amp; Algorithms</option>
+                <option value="Mathematics & Calculus">Mathematics &amp; Calculus</option>
+                <option value="Probability & Statistics">Probability &amp; Statistics</option>
+                <option value="Physics & Engineering">Physics &amp; Engineering</option>
+                <option value="Chemistry & Science">Chemistry &amp; Science</option>
+                <option value="Biology & Life Sciences">Biology &amp; Life Sciences</option>
+                <option value="Operating Systems">Operating Systems</option>
+                <option value="Database Management Systems">Database Management Systems</option>
+                <option value="Economics & Management">Economics &amp; Management</option>
+                <option value="General">General Academic</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="doubt-style">Explanation Depth</label>
+              <select id="doubt-style" class="form-control">
+                <option value="Beginner Intuition">Beginner (Simple &amp; Intuitive)</option>
+                <option value="Step-by-Step" selected>Intermediate (Step-by-Step)</option>
+                <option value="Advanced">Advanced (Deep &amp; Rigorous)</option>
+                <option value="Exam Prep">Concise Exam Revision</option>
+              </select>
+            </div>
+
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <span style="font-size:0.78rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Recent Conversations</span>
+                <a href="/chat-history" style="font-size:0.78rem; color:var(--primary); font-weight:600;">View All</a>
+              </div>
+              <div id="thread-list" class="thread-list">
+                <p style="font-size:0.82rem; color:var(--text-muted);">Loading threads...</p>
+              </div>
+            </div>
+
+            <div>
+              <div style="margin-bottom:8px; font-size:0.78rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">
+                Try Example Questions
+              </div>
+              <div style="display:flex; flex-direction:column; gap:7px;">
+                <button type="button" class="prompt-chip" data-sample-subject="Data Structures & Algorithms" data-sample-q="How does Big-O notation work, and why is O(log n) so much faster than O(n)?">
+                  Explain Big-O notation &amp; O(log n)
+                </button>
+                <button type="button" class="prompt-chip" data-sample-subject="Mathematics & Calculus" data-sample-q="Explain Bayes' Theorem intuitively with a step-by-step numerical example.">
+                  Derive Bayes' Theorem step by step
+                </button>
+                <button type="button" class="prompt-chip" data-sample-subject="Physics & Engineering" data-sample-q="What is entropy in thermodynamics and how does it relate to the Second Law?">
+                  Understand Entropy &amp; 2nd Law
+                </button>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Right Interactive Chat Panel -->
+          <section class="card chat-panel">
+            <div style="padding:16px 22px; border-bottom:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center; gap:12px;">
+              <div>
+                <h2 id="active-conv-title" style="font-size:1.05rem;">New Doubt Conversation</h2>
+                <p style="font-size:0.82rem; color:var(--text-muted);">Ask any question and follow up naturally — full context is preserved</p>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="badge badge-primary" id="chat-count-badge">0 messages</span>
+                <button type="button" id="delete-conv-btn" class="btn btn-danger-soft btn-sm" style="display:none;">Delete Chat</button>
+              </div>
+            </div>
+
+            <div id="chat-messages" class="chat-messages">
+              <div class="empty-state" style="margin:auto; max-width:500px;">
+                <h3>Ask Your Academic Doubt</h3>
+                <p style="font-size:0.9rem;">Type any programming, math, science, or theory question below. Choose Beginner for simple analogies or Advanced for rigorous derivations.</p>
+              </div>
+            </div>
+
+            <form id="doubt-form" class="chat-composer" novalidate>
+              <textarea
+                id="doubt-input"
+                class="form-control"
+                rows="2"
+                style="min-height:48px; max-height:140px;"
+                placeholder="Ask any question or follow-up (Enter to send, Shift+Enter for new line)..."
+              ></textarea>
+              <button type="submit" id="ask-doubt-btn" class="btn btn-primary" style="height:48px; padding:0 22px;">
+                Send
+              </button>
+            </form>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/script.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      await EduMate.initAppShell("doubt-solver", "AI Smart Doubt Solver");
+
+      const chatMessagesEl = document.getElementById("chat-messages");
+      const doubtForm = document.getElementById("doubt-form");
+      const doubtInput = document.getElementById("doubt-input");
+      const subjectSelect = document.getElementById("doubt-subject");
+      const styleSelect = document.getElementById("doubt-style");
+      const askBtn = document.getElementById("ask-doubt-btn");
+      const newConvBtn = document.getElementById("new-conv-btn");
+      const deleteConvBtn = document.getElementById("delete-conv-btn");
+      const threadListEl = document.getElementById("thread-list");
+      const countBadge = document.getElementById("chat-count-badge");
+      const convTitleEl = document.getElementById("active-conv-title");
+
+      let conversations = [];
+      let activeConvId = null;
+      let messages = [];
+      let isSending = false;
+
+      function renderThreadList() {
+        if (!conversations.length) {
+          threadListEl.innerHTML = `<p style="font-size:0.82rem; color:var(--text-muted);">No previous conversations yet.</p>`;
+          return;
+        }
+        threadListEl.innerHTML = conversations
+          .map(
+            (c) => `
+          <div class="thread-item ${c.id === activeConvId ? "active" : ""}" data-conv-id="${c.id}">
+            <div style="min-width:0; flex:1;">
+              <div class="thread-item-title">${EduMate.escapeHtml(c.title)}</div>
+              <div class="thread-item-meta">${EduMate.escapeHtml(c.subject)} • ${c.message_count} msgs</div>
+            </div>
+          </div>`
+          )
+          .join("");
+
+        threadListEl.querySelectorAll("[data-conv-id]").forEach((el) => {
+          el.addEventListener("click", () => loadConversation(Number(el.dataset.convId)));
+        });
+      }
+
+      function renderMessages() {
+        const qaCount = messages.filter((m) => m.role === "user").length;
+        countBadge.textContent = `${qaCount} Q&A`;
+        deleteConvBtn.style.display = activeConvId ? "inline-flex" : "none";
+
+        if (!messages.length) {
+          chatMessagesEl.innerHTML = `
+            <div class="empty-state" style="margin:auto; max-width:500px;">
+              <h3>Ask Your Academic Doubt</h3>
+              <p style="font-size:0.9rem;">Type any programming, math, science, or theory question below. You can ask follow-up questions in the same thread.</p>
+            </div>`;
+          return;
+        }
+
+        chatMessagesEl.innerHTML = messages
+          .map((m) => {
+            if (m.role === "user") {
+              return `
+                <div class="chat-bubble-user fade-in-up">
+                  <div style="font-size:0.75rem; opacity:0.85; margin-bottom:4px;">You • ${EduMate.formatRelativeTime(m.created_at)}</div>
+                  <div>${EduMate.formatRichText(m.content)}</div>
+                </div>`;
+            }
+
+            const ans = m.structured || {};
+            const stepsHtml = (ans.steps || [])
+              .map((s) => `<li>${EduMate.formatRichText(s)}</li>`)
+              .join("");
+            const takeawaysHtml = (ans.key_takeaways || [])
+              .map((t) => `<li>${EduMate.formatRichText(t)}</li>`)
+              .join("");
+            const exampleHtml = ans.worked_example
+              ? `<div class="ai-answer-section">
+                   <strong style="font-size:0.88rem;">Example / Illustration:</strong>
+                   <div style="margin-top:6px; font-size:0.9rem;">${EduMate.formatRichText(ans.worked_example)}</div>
+                 </div>`
+              : "";
+            const followUpHtml = ans.follow_up_question
+              ? `<div class="ai-answer-section" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                   <span style="font-size:0.86rem; color:var(--primary);"><strong>Follow-up:</strong> ${EduMate.escapeHtml(ans.follow_up_question)}</span>
+                   <button type="button" class="btn btn-secondary btn-sm follow-up-chip" data-followup="${EduMate.escapeHtml(ans.follow_up_question)}">Ask This Follow-up</button>
+                 </div>`
+              : "";
+
+            const summaryText = (ans.summary || m.content || "").trim();
+            const explanationText = (ans.explanation || "").trim();
+            const showExplanation = explanationText && explanationText !== summaryText;
+
+            return `
+              <div class="chat-bubble-ai fade-in-up">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;">
+                  <strong style="color:var(--primary); font-size:0.9rem;">EduMate AI Tutor</strong>
+                  ${m.is_demo ? `<span class="badge badge-warning">Safe Demo Mode</span>` : `<span class="badge badge-success">Live AI</span>`}
+                </div>
+                <p style="font-weight:600; margin-bottom:${showExplanation ? "8px" : "0"};">${EduMate.formatRichText(summaryText)}</p>
+                ${showExplanation ? `<div style="color:var(--text-secondary); font-size:0.93rem;">${EduMate.formatRichText(explanationText)}</div>` : ""}
+                ${stepsHtml ? `<div class="ai-answer-section"><strong style="font-size:0.88rem;">Step-by-Step Breakdown:</strong><ol class="ai-answer-steps">${stepsHtml}</ol></div>` : ""}
+                ${exampleHtml}
+                ${takeawaysHtml ? `<div class="ai-answer-section"><strong style="font-size:0.88rem;">Key Takeaways:</strong><ul class="ai-answer-steps" style="list-style:disc;">${takeawaysHtml}</ul></div>` : ""}
+                ${followUpHtml}
+              </div>`;
+          })
+          .join("");
+
+        chatMessagesEl.querySelectorAll(".follow-up-chip").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            doubtInput.value = btn.dataset.followup || "";
+            doubtInput.focus();
+          });
+        });
+
+        chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+      }
+
+      async function loadThreads(selectLatest = false) {
+        try {
+          const data = await EduMate.apiFetch("/api/conversations?mode=doubt");
+          conversations = data.conversations || [];
+          if (selectLatest && conversations.length && !activeConvId) {
+            await loadConversation(conversations[0].id);
+          } else {
+            renderThreadList();
+          }
+        } catch (err) {
+          EduMate.showToast("Failed to load conversation threads.", "error");
+        }
+      }
+
+      async function loadConversation(convId) {
+        const parsedId = Number(convId);
+        if (!Number.isInteger(parsedId) || parsedId <= 0) {
+          EduMate.showToast("Could not load conversation: invalid conversation ID.", "error");
+          return;
+        }
+        try {
+          const data = await EduMate.apiFetch(`/api/conversations/${parsedId}`);
+          activeConvId = data.conversation.id;
+          convTitleEl.textContent = data.conversation.title;
+          if ([...subjectSelect.options].some((o) => o.value === data.conversation.subject)) {
+            subjectSelect.value = data.conversation.subject;
+          }
+          if ([...styleSelect.options].some((o) => o.value === data.conversation.level)) {
+            styleSelect.value = data.conversation.level;
+          }
+          messages = data.messages || [];
+          renderThreadList();
+          renderMessages();
+        } catch (err) {
+          EduMate.showToast(err.message, "error");
+        }
+      }
+
+      function startNewConversation() {
+        activeConvId = null;
+        messages = [];
+        convTitleEl.textContent = "New Doubt Conversation";
+        renderThreadList();
+        renderMessages();
+        doubtInput.focus();
+      }
+
+      newConvBtn.addEventListener("click", startNewConversation);
+
+      deleteConvBtn.addEventListener("click", async () => {
+        if (!activeConvId) return;
+        try {
+          await EduMate.apiFetch(`/api/conversations/${activeConvId}`, { method: "DELETE" });
+          conversations = conversations.filter((c) => c.id !== activeConvId);
+          startNewConversation();
+          EduMate.showToast("Conversation deleted.", "success");
+        } catch (err) {
+          EduMate.showToast(err.message, "error");
+        }
+      });
+
+      document.querySelectorAll("[data-sample-q]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const subj = btn.getAttribute("data-sample-subject");
+          if (subj) subjectSelect.value = subj;
+          doubtInput.value = btn.getAttribute("data-sample-q") || "";
+          doubtInput.focus();
+        });
+      });
+
+      doubtInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          if (!isSending) doubtForm.requestSubmit();
+        }
+      });
+
+      doubtForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (isSending) return;
+
+        const question = doubtInput.value.trim();
+        if (!question) {
+          EduMate.showToast("Please enter a question before sending.", "error");
+          doubtInput.focus();
+          return;
+        }
+        if (question.length < 2) {
+          EduMate.showToast("Please enter at least 2 characters.", "error");
+          doubtInput.focus();
+          return;
+        }
+
+        // Remove empty-state placeholder and show user message immediately
+        const emptyEl = chatMessagesEl.querySelector(".empty-state");
+        if (emptyEl) emptyEl.remove();
+
+        const origBtnHtml = askBtn.innerHTML;
+        isSending = true;
+        askBtn.disabled = true;
+        askBtn.innerHTML = `<span class="spinner"></span> Sending...`;
+        doubtInput.value = "";
+
+        const pendingUserBubble = document.createElement("div");
+        pendingUserBubble.className = "chat-bubble-user fade-in-up";
+        pendingUserBubble.innerHTML = `
+          <div style="font-size:0.75rem; opacity:0.85; margin-bottom:4px;">You • Sending...</div>
+          <div>${EduMate.formatRichText(question)}</div>`;
+        chatMessagesEl.appendChild(pendingUserBubble);
+
+        const loadingBubble = document.createElement("div");
+        loadingBubble.className = "chat-bubble-ai fade-in-up";
+        loadingBubble.innerHTML = `
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div class="typing-dots"><span></span><span></span><span></span></div>
+            <span style="color:var(--text-secondary); font-size:0.9rem;">EduMate AI is thinking about your question...</span>
+          </div>`;
+        chatMessagesEl.appendChild(loadingBubble);
+        chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+
+        try {
+          if (activeConvId) {
+            const res = await EduMate.apiFetch(`/api/conversations/${activeConvId}/messages`, {
+              method: "POST",
+              body: JSON.stringify({
+                message: question,
+                subject: subjectSelect.value,
+                level: styleSelect.value,
+              }),
+            });
+            convTitleEl.textContent = res.title;
+            messages.push(res.user_message, res.assistant_message);
+            renderMessages();
+            await loadThreads(false);
+            if (res.notice) EduMate.showToast(res.notice, "info");
+          } else {
+            const res = await EduMate.apiFetch("/api/doubts/ask", {
+              method: "POST",
+              body: JSON.stringify({
+                question,
+                subject: subjectSelect.value,
+                difficulty_level: styleSelect.value,
+              }),
+            });
+            if (!res.conversation_id) {
+              throw new Error("Server did not return a valid conversation ID. Please restart the backend server.");
+            }
+            activeConvId = res.conversation_id;
+            convTitleEl.textContent = res.title || question.slice(0, 61);
+            if (res.user_message && res.assistant_message) {
+              messages.push(res.user_message, res.assistant_message);
+              renderMessages();
+            } else {
+              await loadConversation(activeConvId);
+            }
+            await loadThreads(false);
+            if (res.notice) EduMate.showToast(res.notice, "info");
+          }
+        } catch (err) {
+          loadingBubble.remove();
+          pendingUserBubble.remove();
+          doubtInput.value = question;
+
+          const errBubble = document.createElement("div");
+          errBubble.className = "chat-bubble-error fade-in-up";
+          errBubble.innerHTML = `
+            <strong style="display:block; margin-bottom:4px;">Could not get an answer</strong>
+            <div>${EduMate.escapeHtml(err.message || "An unexpected error occurred. Please try again.")}</div>`;
+          chatMessagesEl.appendChild(errBubble);
+          chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+
+          EduMate.showToast(err.message || "Failed to send question.", "error");
+        } finally {
+          isSending = false;
+          askBtn.disabled = false;
+          askBtn.innerHTML = origBtnHtml;
+          doubtInput.focus();
+        }
+      });
+
+      const params = new URLSearchParams(window.location.search);
+      const requestedConv = Number(params.get("conv"));
+      if (requestedConv) {
+        await loadThreads(false);
+        await loadConversation(requestedConv);
+      } else {
+        await loadThreads(true);
+      }
+    });
+  </script>
+</body>
+</html>

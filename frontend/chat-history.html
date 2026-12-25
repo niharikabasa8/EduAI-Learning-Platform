@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Chat History – EduMate AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-wrapper">
+      <header id="app-topbar" class="topbar"></header>
+
+      <main class="page-content">
+        <div id="demo-mode-banner" class="alert alert-warning" style="display:none;"></div>
+
+        <!-- Search & Mode Filters -->
+        <section class="card" style="margin-bottom:22px;">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px;">
+            <div>
+              <h2 class="card-title">Saved AI Conversations</h2>
+              <p class="card-subtitle">Search, preview, reopen, or delete your Doubt Solver &amp; Personal Tutor threads</p>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+              <input type="search" id="history-search" class="form-control" placeholder="Search topics, questions, or answers..." style="min-width:250px; width:auto;" />
+              <select id="history-mode" class="form-control" style="width:auto;">
+                <option value="all">All Modes</option>
+                <option value="doubt">AI Doubt Solver</option>
+                <option value="tutor">AI Personal Tutor</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <div class="planner-layout">
+          <!-- Left: Conversation List -->
+          <section class="card">
+            <div class="card-header">
+              <h3 class="card-title">Conversations</h3>
+              <span class="badge badge-primary" id="conv-total-badge">0 threads</span>
+            </div>
+            <div id="history-list" class="thread-list" style="max-height:580px;">
+              <p style="color:var(--text-muted);">Loading conversations...</p>
+            </div>
+          </section>
+
+          <!-- Right: Conversation Preview & Reopen -->
+          <section class="card">
+            <div class="card-header" style="flex-wrap:wrap;">
+              <div>
+                <h3 class="card-title" id="preview-title">Conversation Preview</h3>
+                <p class="card-subtitle" id="preview-meta">Select a conversation on the left to inspect or continue it</p>
+              </div>
+              <div id="preview-actions" style="display:none; gap:8px;">
+                <a id="reopen-conv-btn" href="#" class="btn btn-primary btn-sm">Reopen &amp; Continue</a>
+                <button type="button" id="delete-conv-btn" class="btn btn-danger-soft btn-sm">Delete</button>
+              </div>
+            </div>
+
+            <div id="preview-messages" style="display:flex; flex-direction:column; gap:14px; max-height:540px; overflow-y:auto;">
+              <div class="empty-state">
+                <h3>No Conversation Selected</h3>
+                <p style="font-size:0.9rem;">Pick any thread on the left to read past explanations or reopen it in the active AI workspace.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/script.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      await EduMate.initAppShell("chat-history", "AI Chat History");
+
+      const searchInput = document.getElementById("history-search");
+      const modeSelect = document.getElementById("history-mode");
+      const listEl = document.getElementById("history-list");
+      const totalBadge = document.getElementById("conv-total-badge");
+      const previewTitle = document.getElementById("preview-title");
+      const previewMeta = document.getElementById("preview-meta");
+      const previewActions = document.getElementById("preview-actions");
+      const reopenBtn = document.getElementById("reopen-conv-btn");
+      const deleteBtn = document.getElementById("delete-conv-btn");
+      const previewMessages = document.getElementById("preview-messages");
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("mode") === "tutor" || params.get("mode") === "doubt") {
+        modeSelect.value = params.get("mode");
+      }
+
+      let conversations = [];
+      let selectedId = null;
+
+      function renderList() {
+        totalBadge.textContent = `${conversations.length} thread${conversations.length === 1 ? "" : "s"}`;
+        if (!conversations.length) {
+          listEl.innerHTML = `
+            <div class="empty-state" style="padding:28px 16px;">
+              <h3>No Conversations Found</h3>
+              <p style="font-size:0.86rem; margin-bottom:12px;">Start a discussion in AI Doubt Solver or AI Personal Tutor.</p>
+              <a href="/doubt-solver" class="btn btn-primary btn-sm">Ask AI Doubt Solver</a>
+            </div>`;
+          return;
+        }
+
+        listEl.innerHTML = conversations
+          .map(
+            (c) => `
+          <div class="thread-item ${c.id === selectedId ? "active" : ""}" data-conv="${c.id}">
+            <div style="min-width:0; flex:1;">
+              <div style="display:flex; align-items:center; gap:6px; margin-bottom:2px;">
+                <span class="badge ${c.mode === "tutor" ? "badge-info" : "badge-primary"}" style="font-size:0.68rem; padding:2px 7px;">
+                  ${c.mode === "tutor" ? "Tutor" : "Doubt"}
+                </span>
+                <span class="thread-item-title">${EduMate.escapeHtml(c.title)}</span>
+              </div>
+              <div class="thread-item-meta">${EduMate.escapeHtml(c.subject)} • ${c.message_count} msgs • ${EduMate.formatRelativeTime(c.updated_at)}</div>
+            </div>
+          </div>`
+          )
+          .join("");
+
+        listEl.querySelectorAll("[data-conv]").forEach((el) => {
+          el.addEventListener("click", () => openConversation(Number(el.dataset.conv)));
+        });
+      }
+
+      async function openConversation(convId) {
+        try {
+          const data = await EduMate.apiFetch(`/api/conversations/${convId}`);
+          const c = data.conversation;
+          selectedId = c.id;
+          renderList();
+
+          previewTitle.textContent = c.title;
+          previewMeta.textContent = `${c.mode === "tutor" ? "AI Personal Tutor" : "AI Doubt Solver"} • ${c.subject} • ${c.level}`;
+          previewActions.style.display = "flex";
+          reopenBtn.href = c.mode === "tutor" ? `/personal-tutor?conv=${c.id}` : `/doubt-solver?conv=${c.id}`;
+
+          const msgs = data.messages || [];
+          if (!msgs.length) {
+            previewMessages.innerHTML = `<p style="color:var(--text-muted);">No messages in this conversation.</p>`;
+            return;
+          }
+
+          previewMessages.innerHTML = msgs
+            .map((m) => {
+              if (m.role === "user") {
+                return `
+                  <div class="chat-bubble-user" style="max-width:85%;">
+                    <div style="font-size:0.74rem; opacity:0.85; margin-bottom:3px;">You • ${EduMate.formatDateShort(m.created_at)}</div>
+                    <div>${EduMate.formatRichText(m.content)}</div>
+                  </div>`;
+              }
+              const s = m.structured || {};
+              const body = s.explanation || s.concept_overview || m.content;
+              return `
+                <div class="chat-bubble-ai" style="max-width:92%;">
+                  <strong style="color:var(--primary); font-size:0.86rem; display:block; margin-bottom:6px;">
+                    ${c.mode === "tutor" ? "Personal AI Tutor" : "EduMate AI Doubt Solver"}
+                  </strong>
+                  ${s.summary ? `<p style="font-weight:600; margin-bottom:6px;">${EduMate.escapeHtml(s.summary)}</p>` : ""}
+                  <div style="font-size:0.9rem; color:var(--text-secondary);">${EduMate.formatRichText(body)}</div>
+                </div>`;
+            })
+            .join("");
+        } catch (err) {
+          EduMate.showToast(err.message, "error");
+        }
+      }
+
+      async function loadConversations() {
+        try {
+          const q = searchInput.value.trim();
+          const mode = modeSelect.value;
+          const data = await EduMate.apiFetch(`/api/conversations?mode=${encodeURIComponent(mode)}&q=${encodeURIComponent(q)}`);
+          conversations = data.conversations || [];
+          renderList();
+          if (conversations.length && (!selectedId || !conversations.some((c) => c.id === selectedId))) {
+            await openConversation(conversations[0].id);
+          } else if (!conversations.length) {
+            selectedId = null;
+            previewActions.style.display = "none";
+            previewTitle.textContent = "Conversation Preview";
+            previewMeta.textContent = "No matching conversations";
+            previewMessages.innerHTML = `<div class="empty-state"><h3>No Matching Conversations</h3><p>Try clearing your search filter or start a new AI session.</p></div>`;
+          }
+        } catch (err) {
+          EduMate.showToast("Failed to load chat history.", "error");
+        }
+      }
+
+      deleteBtn.addEventListener("click", async () => {
+        if (!selectedId) return;
+        try {
+          await EduMate.apiFetch(`/api/conversations/${selectedId}`, { method: "DELETE" });
+          selectedId = null;
+          EduMate.showToast("Conversation deleted.", "success");
+          await loadConversations();
+        } catch (err) {
+          EduMate.showToast(err.message, "error");
+        }
+      });
+
+      searchInput.addEventListener("input", loadConversations);
+      modeSelect.addEventListener("change", loadConversations);
+
+      await loadConversations();
+    });
+  </script>
+</body>
+</html>

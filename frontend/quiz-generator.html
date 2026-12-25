@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Quiz Generator – EduMate AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-wrapper">
+      <header id="app-topbar" class="topbar"></header>
+
+      <main class="page-content">
+        <div id="demo-mode-banner" class="alert alert-warning" style="display:none;"></div>
+
+        <!-- 1. Quiz Setup Card -->
+        <section id="quiz-setup-section" class="card" style="margin-bottom:24px;">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Generate Custom AI Practice Quiz</h2>
+              <p class="card-subtitle">Enter any college subject and topic to generate 4-option MCQs with explanations</p>
+            </div>
+          </div>
+
+          <form id="quiz-generate-form">
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label" for="quiz-subject">Subject *</label>
+                <input type="text" id="quiz-subject" class="form-control" placeholder="e.g. Operating Systems" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="quiz-topic">Topic *</label>
+                <input type="text" id="quiz-topic" class="form-control" placeholder="e.g. Deadlocks & CPU Scheduling" required />
+              </div>
+            </div>
+
+            <div class="form-grid-3">
+              <div class="form-group">
+                <label class="form-label" for="quiz-difficulty">Difficulty Level</label>
+                <select id="quiz-difficulty" class="form-control">
+                  <option value="Easy">Easy (Foundational)</option>
+                  <option value="Medium" selected>Medium (College Exam Level)</option>
+                  <option value="Hard">Hard (Deep Conceptual & Edge Cases)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="quiz-type">Question Format</label>
+                <select id="quiz-type" class="form-control">
+                  <option value="MCQ" selected>Multiple Choice (MCQs)</option>
+                  <option value="Short Answer">Short Answer (AI-Graded)</option>
+                  <option value="Mixed">Mixed (MCQs + Short Answer)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="quiz-count">Number of Questions</label>
+                <select id="quiz-count" class="form-control">
+                  <option value="3">3 Questions (Quick Check)</option>
+                  <option value="5" selected>5 Questions (Standard)</option>
+                  <option value="8">8 Questions (Extended)</option>
+                  <option value="10">10 Questions (Full Mock)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="quiz-pdf-source">Source Material (Optional Uploaded PDF)</label>
+              <select id="quiz-pdf-source" class="form-control">
+                <option value="">None — Generate from Subject &amp; Topic</option>
+              </select>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px; margin-top:6px;">
+              <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                <span style="font-size:0.82rem; color:var(--text-muted); font-weight:600;">Quick Presets:</span>
+                <button type="button" class="btn btn-secondary btn-sm" data-quiz-preset data-subject="Data Structures & Algorithms" data-topic="Dynamic Programming & Graphs">DSA</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-quiz-preset data-subject="Operating Systems" data-topic="Deadlocks & Virtual Memory">Operating Systems</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-quiz-preset data-subject="Machine Learning" data-topic="Regularization & Gradient Descent">Machine Learning</button>
+              </div>
+
+              <button type="submit" id="generate-quiz-btn" class="btn btn-primary btn-lg">
+                Generate AI Quiz
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- 2. Interactive Quiz Runner -->
+        <section id="quiz-runner-section" style="display:none; margin-bottom:24px;">
+          <div class="card" style="margin-bottom:18px;">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+              <div>
+                <h2 id="runner-title" style="font-size:1.25rem;">Quiz Title</h2>
+                <p id="runner-meta" style="color:var(--text-muted); font-size:0.88rem;"></p>
+              </div>
+              <div style="display:flex; align-items:center; gap:12px;">
+                <span class="badge badge-info" id="quiz-timer">00:00</span>
+                <span class="badge badge-primary" id="quiz-progress-text">0 of 5 answered</span>
+                <button type="button" id="cancel-quiz-btn" class="btn btn-ghost btn-sm">Cancel</button>
+              </div>
+            </div>
+            <div class="progress-track" style="margin-top:14px;">
+              <div class="progress-fill" id="quiz-progress-bar" style="width:0%;"></div>
+            </div>
+          </div>
+
+          <div id="quiz-questions-container"></div>
+
+          <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+            <button type="button" id="submit-quiz-btn" class="btn btn-primary btn-lg">
+              Submit Answers & View Score
+            </button>
+          </div>
+        </section>
+
+        <!-- 3. Quiz Results & Explanations -->
+        <section id="quiz-results-section" style="display:none; margin-bottom:24px;">
+          <div class="card" style="margin-bottom:20px; border-left:5px solid var(--primary);">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:18px;">
+              <div>
+                <span id="result-feedback-badge" class="badge badge-success" style="margin-bottom:8px;">Result</span>
+                <h2 style="font-size:1.5rem;">
+                  You scored <span id="result-score-value">0 / 0</span> (<span id="result-percentage-value" class="gradient-text">0%</span>)
+                </h2>
+                <p id="result-meta" style="color:var(--text-muted); font-size:0.9rem; margin-top:4px;"></p>
+              </div>
+              <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <a href="/progress" class="btn btn-secondary">View Analytics</a>
+                <button type="button" id="new-quiz-btn" class="btn btn-primary">Generate Another Quiz</button>
+              </div>
+            </div>
+          </div>
+
+          <h3 style="margin-bottom:14px;">Detailed Question Review</h3>
+          <div id="quiz-breakdown-container"></div>
+        </section>
+
+        <!-- 4. Saved Quiz History Table -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Saved Quiz History</h3>
+              <p class="card-subtitle">All completed quizzes are stored in SQLite and feed your Performance Tracker</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Subject & Topic</th>
+                  <th>Difficulty</th>
+                  <th>Score</th>
+                  <th>Percentage</th>
+                  <th>Date</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="quiz-history-body">
+                <tr>
+                  <td colspan="6" style="text-align:center; color:var(--text-muted); padding:20px;">Loading history...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/script.js"></script>
+  <script src="/js/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF Study Assistant – EduMate AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-wrapper">
+      <header id="app-topbar" class="topbar"></header>
+
+      <main class="page-content">
+        <div id="demo-mode-banner" class="alert alert-warning" style="display:none;"></div>
+
+        <div class="planner-layout">
+          <!-- Left: Upload PDF & Document Library -->
+          <div style="display:flex; flex-direction:column; gap:20px;">
+            <section class="card">
+              <h2 class="card-title" style="margin-bottom:4px;">Upload Study PDF</h2>
+              <p class="card-subtitle" style="margin-bottom:14px;">Extract pages, summarize chapters, ask questions with page citations, and create quizzes</p>
+
+              <div id="pdf-dropzone" class="pdf-dropzone">
+                <input type="file" id="pdf-file-input" accept=".pdf,application/pdf" style="display:none;" />
+                <div style="margin-bottom:8px; color:var(--primary);">
+                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                </div>
+                <strong style="display:block; margin-bottom:4px;">Click or Drop PDF Here</strong>
+                <span style="font-size:0.82rem; color:var(--text-muted);">Max 15 MB • Lecture slides, chapters, papers</span>
+              </div>
+              <div id="pdf-upload-status" style="margin-top:10px; font-size:0.85rem; color:var(--text-muted);"></div>
+            </section>
+
+            <section class="card">
+              <h3 class="card-title" style="margin-bottom:10px;">Your Uploaded PDFs</h3>
+              <div id="pdf-library-list" class="thread-list" style="max-height:380px;">
+                <p style="font-size:0.85rem; color:var(--text-muted);">Loading documents...</p>
+              </div>
+            </section>
+          </div>
+
+          <!-- Right: Active PDF Workspace (Summary, Q&A, Pages) -->
+          <div style="display:flex; flex-direction:column; gap:20px;">
+            <section class="card" id="pdf-detail-card">
+              <div class="card-header" style="flex-wrap:wrap;">
+                <div>
+                  <h2 class="card-title" id="pdf-active-title">Select or Upload a PDF</h2>
+                  <p class="card-subtitle" id="pdf-active-meta">Page-indexed AI summaries, document Q&amp;A, and quiz generation</p>
+                </div>
+                <div id="pdf-action-buttons" style="display:none; gap:8px; flex-wrap:wrap;">
+                  <button type="button" id="resummarize-pdf-btn" class="btn btn-secondary btn-sm">Refresh Summary</button>
+                  <a id="pdf-to-notes-link" href="/notes-generator" class="btn btn-secondary btn-sm">Generate Smart Notes</a>
+                  <a id="pdf-to-quiz-link" href="/quiz-generator" class="btn btn-primary btn-sm">Generate Quiz from PDF</a>
+                </div>
+              </div>
+
+              <div id="pdf-summary-container">
+                <div class="empty-state">
+                  <h3>No PDF Selected</h3>
+                  <p style="font-size:0.9rem;">Upload a PDF on the left to extract chapter summaries and ask document-grounded questions with page references.</p>
+                </div>
+              </div>
+            </section>
+
+            <!-- Document Q&A -->
+            <section class="card" id="pdf-qa-card" style="display:none;">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Ask Questions About This PDF</h3>
+                  <p class="card-subtitle">Answers cite exact page numbers and excerpts from your document</p>
+                </div>
+              </div>
+
+              <div id="pdf-qa-messages" style="display:flex; flex-direction:column; gap:14px; max-height:420px; overflow-y:auto; margin-bottom:16px;"></div>
+
+              <form id="pdf-qa-form" style="display:flex; gap:10px; align-items:flex-end;">
+                <textarea id="pdf-qa-input" class="form-control" rows="2" style="min-height:48px;" placeholder="Ask anything about this PDF (e.g. Summarize section 2 or explain formula on page 4)..." required></textarea>
+                <button type="submit" id="pdf-qa-btn" class="btn btn-primary" style="height:48px; padding:0 20px;">Ask PDF</button>
+              </form>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/script.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      await EduMate.initAppShell("pdf-assistant", "PDF Study Assistant");
+
+      const dropzone = document.getElementById("pdf-dropzone");
+      const fileInput = document.getElementById("pdf-file-input");
+      const uploadStatus = document.getElementById("pdf-upload-status");
+      const libraryEl = document.getElementById("pdf-library-list");
+      const activeTitle = document.getElementById("pdf-active-title");
+      const activeMeta = document.getElementById("pdf-active-meta");
+      const actionBtns = document.getElementById("pdf-action-buttons");
+      const resummarizeBtn = document.getElementById("resummarize-pdf-btn");
+      const toNotesLink = document.getElementById("pdf-to-notes-link");
+      const toQuizLink = document.getElementById("pdf-to-quiz-link");
+      const summaryContainer = document.getElementById("pdf-summary-container");
+      const qaCard = document.getElementById("pdf-qa-card");
+      const qaMessages = document.getElementById("pdf-qa-messages");
+      const qaForm = document.getElementById("pdf-qa-form");
+      const qaInput = document.getElementById("pdf-qa-input");
+      const qaBtn = document.getElementById("pdf-qa-btn");
+
+      let pdfs = [];
+      let activePdfId = null;
+
+      async function handleUpload(file) {
+        if (!file) return;
+        if (!file.name.toLowerCase().endsWith(".pdf")) {
+          EduMate.showToast("Please select a .pdf file.", "error");
+          return;
+        }
+        const fd = new FormData();
+        fd.append("file", file);
+
+        uploadStatus.innerHTML = `<span class="spinner spinner-primary"></span> Extracting pages &amp; summarizing <strong>${EduMate.escapeHtml(file.name)}</strong>...`;
+        try {
+          const res = await EduMate.apiFetch("/api/pdfs/upload", { method: "POST", body: fd });
+          uploadStatus.textContent = `Uploaded ${res.pdf.filename} (${res.pdf.page_count} pages).`;
+          EduMate.showToast(res.notice || "PDF analyzed and ready!", res.notice ? "info" : "success");
+          await loadLibrary(res.pdf.id);
+        } catch (err) {
+          uploadStatus.textContent = "";
+          EduMate.showToast(err.message, "error");
+        }
+      }
+
+      dropzone.addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", () => {
+        if (fileInput.files[0]) handleUpload(fileInput.files[0]);
+        fileInput.value = "";
+      });
+      dropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+      dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+      dropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+        if (e.dataTransfer.files[0]) handleUpload(e.dataTransfer.files[0]);
+      });
+
+      function renderLibrary() {
+        if (!pdfs.length) {
+          libraryEl.innerHTML = `<p style="font-size:0.85rem; color:var(--text-muted);">No PDFs uploaded yet.</p>`;
+          return;
+        }
+        libraryEl.innerHTML = pdfs
+          .map(
+            (p) => `
+          <div class="thread-item ${p.id === activePdfId ? "active" : ""}" data-pdf-id="${p.id}">
+            <div style="min-width:0; flex:1;">
+              <div class="thread-item-title">${EduMate.escapeHtml(p.filename)}</div>
+              <div class="thread-item-meta">${p.page_count} pages • ${Math.max(1, Math.round((p.file_size || 0) / 1024))} KB</div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" data-del-pdf="${p.id}" style="padding:4px 6px; color:var(--danger);">${EduMate.icons.trash}</button>
+          </div>`
+          )
+          .join("");
+
+        libraryEl.querySelectorAll("[data-pdf-id]").forEach((el) => {
+          el.addEventListener("click", (e) => {
+            if (e.target.closest("[data-del-pdf]")) return;
+            openPdf(Number(el.dataset.pdfId));
+          });
+        });
+
+        libraryEl.querySelectorAll("[data-del-pdf]").forEach((btn) => {
+          btn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            const id = Number(btn.dataset.delPdf);
+            try {
+              await EduMate.apiFetch(`/api/pdfs/${id}`, { method: "DELETE" });
+              pdfs = pdfs.filter((x) => x.id !== id);
+              if (activePdfId === id) {
+                activePdfId = pdfs[0]?.id || null;
+                if (activePdfId) await openPdf(activePdfId);
+                else {
+                  actionBtns.style.display = "none";
+                  qaCard.style.display = "none";
+                  activeTitle.textContent = "Select or Upload a PDF";
+                  activeMeta.textContent = "Page-indexed AI summaries, document Q&A, and quiz generation";
+                  summaryContainer.innerHTML = `<div class="empty-state"><h3>No PDF Selected</h3><p>Upload a PDF on the left to begin.</p></div>`;
+                }
+              }
+              renderLibrary();
+              EduMate.showToast("PDF deleted.", "info");
+            } catch (err) {
+              EduMate.showToast(err.message, "error");
+            }
+          });
+        });
+      }
+
+      function renderSummary(pdf, pages) {
+        const s = pdf.summary || {};
+        const chaptersHtml = (s.chapters || [])
+          .map(
+            (ch) => `
+          <div class="diff-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <strong>${EduMate.escapeHtml(ch.title)}</strong>
+              <span class="badge badge-primary">${EduMate.escapeHtml(ch.pages)}</span>
+            </div>
+            <p style="font-size:0.86rem; color:var(--text-secondary); margin-top:6px;">${EduMate.escapeHtml(ch.summary)}</p>
+          </div>`
+          )
+          .join("");
+
+        const topicsHtml = (s.key_topics || [])
+          .map((t) => `<span class="badge badge-info">${EduMate.escapeHtml(t)}</span>`)
+          .join("");
+
+        const pageChips = (pages || [])
+          .slice(0, 8)
+          .map(
+            (pg) => `
+          <div class="definition-card">
+            <strong style="font-size:0.82rem; color:var(--primary);">Page ${pg.page_number}</strong>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">${EduMate.escapeHtml(pg.excerpt)}</p>
+          </div>`
+          )
+          .join("");
+
+        summaryContainer.innerHTML = `
+          <div class="fade-in-up" style="display:flex; flex-direction:column; gap:16px;">
+            <div class="alert alert-info" style="margin-bottom:0;">
+              <div><strong>Document Overview:</strong> ${EduMate.escapeHtml(s.overview || "Summary ready.")}</div>
+            </div>
+            ${topicsHtml ? `<div class="chips-wrap">${topicsHtml}</div>` : ""}
+            ${chaptersHtml ? `<div><h4 style="font-size:0.94rem; margin-bottom:8px;">Chapter &amp; Section Summaries</h4>${chaptersHtml}</div>` : ""}
+            ${pageChips ? `<details><summary style="cursor:pointer; font-weight:600; font-size:0.88rem; color:var(--primary);">Preview Extracted Pages (${pages.length} total)</summary><div class="definition-grid" style="margin-top:10px;">${pageChips}</div></details>` : ""}
+          </div>
+        `;
+      }
+
+      function renderQaList(qaList) {
+        if (!qaList.length) {
+          qaMessages.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem;">Ask a question below to get answers grounded in this PDF with page citations.</p>`;
+          return;
+        }
+        qaMessages.innerHTML = qaList
+          .map((item) => {
+            const ans = item.answer || {};
+            const refsHtml = (ans.page_references || [])
+              .map((pg) => `<span class="badge badge-primary">Page ${pg}</span>`)
+              .join("");
+            const excerptsHtml = (ans.cited_excerpts || [])
+              .map(
+                (ex) => `<div style="font-size:0.82rem; color:var(--text-muted); margin-top:6px; padding-left:10px; border-left:2px solid var(--primary);"><strong>Page ${ex.page}:</strong> "${EduMate.escapeHtml(ex.quote)}"</div>`
+              )
+              .join("");
+            return `
+              <div class="chat-bubble-user" style="max-width:85%;">
+                <div>${EduMate.escapeHtml(item.question)}</div>
+              </div>
+              <div class="chat-bubble-ai" style="max-width:92%;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                  <strong style="color:var(--primary); font-size:0.88rem;">PDF Answer</strong>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap;">${refsHtml}</div>
+                </div>
+                <div style="font-size:0.92rem;">${EduMate.formatRichText(ans.answer || "")}</div>
+                ${excerptsHtml}
+              </div>`;
+          })
+          .join("");
+        qaMessages.scrollTop = qaMessages.scrollHeight;
+      }
+
+      async function openPdf(pdfId) {
+        try {
+          const data = await EduMate.apiFetch(`/api/pdfs/${pdfId}`);
+          activePdfId = data.pdf.id;
+          activeTitle.textContent = data.pdf.filename;
+          activeMeta.textContent = `${data.pdf.page_count} pages • Uploaded ${EduMate.formatDateShort(data.pdf.created_at)}`;
+          actionBtns.style.display = "flex";
+          toNotesLink.href = `/notes-generator?pdf_id=${activePdfId}`;
+          toQuizLink.href = `/quiz-generator?pdf_id=${activePdfId}`;
+          qaCard.style.display = "block";
+          renderLibrary();
+          renderSummary(data.pdf, data.pages || []);
+          renderQaList(data.qa_history || []);
+        } catch (err) {
+          EduMate.showToast(err.message, "error");
+        }
+      }
+
+      async function loadLibrary(selectId = null) {
+        try {
+          const data = await EduMate.apiFetch("/api/pdfs");
+          pdfs = data.pdfs || [];
+          renderLibrary();
+          const targetId = selectId || (pdfs[0] && pdfs[0].id);
+          if (targetId) await openPdf(targetId);
+        } catch (err) {
+          EduMate.showToast("Failed to load PDF library.", "error");
+        }
+      }
+
+      resummarizeBtn.addEventListener("click", async () => {
+        if (!activePdfId) return;
+        const orig = resummarizeBtn.innerHTML;
+        resummarizeBtn.disabled = true;
+        resummarizeBtn.innerHTML = `<span class="spinner spinner-primary"></span> Summarizing...`;
+        try {
+          await EduMate.apiFetch(`/api/pdfs/${activePdfId}/summarize`, { method: "POST" });
+          await openPdf(activePdfId);
+          EduMate.showToast("PDF summary refreshed!", "success");
+        } catch (err) {
+          EduMate.showToast(err.message, "error");
+        } finally {
+          resummarizeBtn.disabled = false;
+          resummarizeBtn.innerHTML = orig;
+        }
+      });
+
+      qaForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!activePdfId) return;
+        const question = qaInput.value.trim();
+        if (question.length < 3) return;
+
+        const orig = qaBtn.innerHTML;
+        qaBtn.disabled = true;
+        qaBtn.innerHTML = `<span class="spinner"></span> Searching...`;
+
+        try {
+          await EduMate.apiFetch(`/api/pdfs/${activePdfId}/ask`, {
+            method: "POST",
+            body: JSON.stringify({ question }),
+          });
+          qaInput.value = "";
+          await openPdf(activePdfId);
+        } catch (err) {
+          EduMate.showToast(err.message, "error");
+        } finally {
+          qaBtn.disabled = false;
+          qaBtn.innerHTML = orig;
+        }
+      });
+
+      await loadLibrary();
+    });
+  </script>
+</body>
+</html>

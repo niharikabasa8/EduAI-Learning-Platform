@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Profile &amp; Settings – EduMate AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-wrapper">
+      <header id="app-topbar" class="topbar"></header>
+
+      <main class="page-content">
+        <div id="demo-mode-banner" class="alert alert-warning" style="display:none;"></div>
+
+        <div class="dashboard-split" style="margin-top:0;">
+          <!-- Left: Edit Student Profile, Subject Preferences & Learning Goals -->
+          <section class="card">
+            <div class="card-header">
+              <div style="display:flex; align-items:center; gap:14px;">
+                <span class="user-avatar" id="profile-avatar-lg" style="width:54px; height:54px; font-size:1.15rem;">S</span>
+                <div>
+                  <h2 class="card-title" id="profile-header-name">Student Profile</h2>
+                  <p class="card-subtitle" id="profile-header-email"></p>
+                </div>
+              </div>
+              <span class="badge badge-primary" id="profile-level-badge">Intermediate</span>
+            </div>
+
+            <form id="profile-form">
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label class="form-label" for="prof-name">Full Name *</label>
+                  <input type="text" id="prof-name" class="form-control" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="prof-goal">Daily Study Goal (Hours)</label>
+                  <input type="number" id="prof-goal" class="form-control" min="0.5" max="16" step="0.5" value="3.0" />
+                </div>
+              </div>
+
+              <div class="form-grid-3">
+                <div class="form-group">
+                  <label class="form-label" for="prof-college">College / University</label>
+                  <input type="text" id="prof-college" class="form-control" placeholder="e.g. NIT" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="prof-major">Major / Department</label>
+                  <input type="text" id="prof-major" class="form-control" placeholder="e.g. Computer Science" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="prof-semester">Semester / Year</label>
+                  <input type="text" id="prof-semester" class="form-control" placeholder="e.g. 5th Semester" />
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label class="form-label" for="prof-level">Preferred Learning Level</label>
+                  <select id="prof-level" class="form-control">
+                    <option value="Beginner">Beginner (Simple &amp; Intuitive)</option>
+                    <option value="Intermediate">Intermediate (Balanced &amp; Practical)</option>
+                    <option value="Advanced">Advanced (Deep &amp; Rigorous)</option>
+                  </select>
+                </div>
+                <div class="form-group" style="justify-content:flex-end;">
+                  <label class="form-label">Study Task Reminders</label>
+                  <label style="display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--border-strong); border-radius:var(--radius-md); background:var(--bg-canvas); cursor:pointer;">
+                    <input type="checkbox" id="prof-reminders" class="task-checkbox" style="margin-top:0;" checked />
+                    <span style="font-size:0.9rem;">Show upcoming task reminders</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Subject Preferences</label>
+                <div id="subject-chips-container" class="chips-wrap" style="margin-bottom:10px;"></div>
+                <div style="display:flex; gap:8px;">
+                  <input type="text" id="custom-subject-input" class="form-control" placeholder="Add a custom subject (e.g. Linear Algebra)" />
+                  <button type="button" id="add-pref-subject-btn" class="btn btn-secondary">Add</button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="prof-learning-goals">Learning Goals</label>
+                <input type="text" id="prof-learning-goals" class="form-control" placeholder="e.g. Ace algorithms exam & build strong system design fundamentals" />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="prof-bio">Academic Focus / Bio</label>
+                <textarea id="prof-bio" class="form-control" rows="3" placeholder="Share your semester goals or target exams..."></textarea>
+              </div>
+
+              <button type="submit" id="save-profile-btn" class="btn btn-primary">Save Profile Changes</button>
+            </form>
+          </section>
+
+          <!-- Right: Academic Progress Summary, AI Status & Password -->
+          <div style="display:flex; flex-direction:column; gap:20px;">
+            <section class="card">
+              <div class="card-header" style="margin-bottom:12px;">
+                <div>
+                  <h3 class="card-title">Academic Progress Snapshot</h3>
+                  <p class="card-subtitle">Live summary synced across your learning suite</p>
+                </div>
+                <a href="/progress" class="btn btn-secondary btn-sm">Full Analytics</a>
+              </div>
+              <div class="stats-grid" style="grid-template-columns:repeat(2, minmax(0, 1fr)); margin-bottom:12px;">
+                <div class="definition-card">
+                  <small style="color:var(--text-muted);">Learning Progress</small>
+                  <div style="font-size:1.35rem; font-weight:800;" id="prof-stat-progress">0%</div>
+                </div>
+                <div class="definition-card">
+                  <small style="color:var(--text-muted);">Average Quiz Score</small>
+                  <div style="font-size:1.35rem; font-weight:800;" id="prof-stat-score">0%</div>
+                </div>
+                <div class="definition-card">
+                  <small style="color:var(--text-muted);">Study Hours Logged</small>
+                  <div style="font-size:1.35rem; font-weight:800;" id="prof-stat-hours">0h</div>
+                </div>
+                <div class="definition-card">
+                  <small style="color:var(--text-muted);">Tasks Completed</small>
+                  <div style="font-size:1.35rem; font-weight:800;" id="prof-stat-tasks">0/0</div>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <h3 class="card-title" style="margin-bottom:4px;">AI Engine Configuration</h3>
+              <p class="card-subtitle" style="margin-bottom:14px;">API keys are stored securely on the server via environment variables</p>
+              <div id="profile-ai-card" class="alert alert-info" style="margin-bottom:12px;"></div>
+              <p style="font-size:0.86rem; color:var(--text-secondary);">
+                Gemini / OpenAI keys are read strictly on the Flask backend from <code>.env</code> and are never sent to browser code.
+              </p>
+            </section>
+
+            <section class="card">
+              <h3 class="card-title" style="margin-bottom:4px;">Account Settings &amp; Security</h3>
+              <p class="card-subtitle" style="margin-bottom:14px;">Update your password</p>
+              <form id="password-form">
+                <div class="form-group">
+                  <label class="form-label" for="cur-pw">Current Password</label>
+                  <input type="password" id="cur-pw" class="form-control" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="new-pw">New Password (min 6 chars)</label>
+                  <input type="password" id="new-pw" class="form-control" required />
+                </div>
+                <button type="submit" id="save-pw-btn" class="btn btn-secondary">Update Password</button>
+              </form>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/script.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      const me = await EduMate.initAppShell("profile", "Student Profile & Settings");
+      if (!me) return;
+
+      const u = me.user;
+      const ai = me.ai_status;
+
+      const defaultSubjects = [
+        "Data Structures & Algorithms",
+        "Python Programming",
+        "Java / OOP",
+        "Operating Systems",
+        "Database Management Systems",
+        "Machine Learning",
+        "Probability & Statistics",
+        "Calculus & Linear Algebra",
+        "Physics",
+      ];
+      let selectedSubjects = new Set(u.preferred_subjects || []);
+
+      function renderSubjectChips() {
+        const all = Array.from(new Set([...defaultSubjects, ...selectedSubjects]));
+        const container = document.getElementById("subject-chips-container");
+        container.innerHTML = all
+          .map(
+            (subj) => `
+          <button type="button" class="subject-chip ${selectedSubjects.has(subj) ? "active" : ""}" data-subj="${EduMate.escapeHtml(subj)}">
+            <span>${EduMate.escapeHtml(subj)}</span>
+          </button>`
+          )
+          .join("");
+
+        container.querySelectorAll("[data-subj]").forEach((chip) => {
+          chip.addEventListener("click", () => {
+            const s = chip.dataset.subj;
+            if (selectedSubjects.has(s)) selectedSubjects.delete(s);
+            else selectedSubjects.add(s);
+            renderSubjectChips();
+          });
+        });
+      }
+
+      document.getElementById("add-pref-subject-btn").addEventListener("click", () => {
+        const input = document.getElementById("custom-subject-input");
+        const val = input.value.trim();
+        if (val.length < 2) {
+          EduMate.showToast("Enter a subject name (at least 2 chars).", "info");
+          return;
+        }
+        selectedSubjects.add(val);
+        input.value = "";
+        renderSubjectChips();
+      });
+
+      document.getElementById("profile-avatar-lg").textContent = EduMate.getInitials(u.full_name);
+      document.getElementById("profile-header-name").textContent = u.full_name;
+      document.getElementById("profile-header-email").textContent = u.email;
+      document.getElementById("profile-level-badge").textContent = u.learning_level || "Intermediate";
+
+      document.getElementById("prof-name").value = u.full_name;
+      document.getElementById("prof-goal").value = u.daily_study_goal || 3.0;
+      document.getElementById("prof-college").value = u.college || "";
+      document.getElementById("prof-major").value = u.major || "";
+      document.getElementById("prof-semester").value = u.semester || "";
+      document.getElementById("prof-level").value = u.learning_level || "Intermediate";
+      document.getElementById("prof-reminders").checked = u.reminders_enabled !== false;
+      document.getElementById("prof-learning-goals").value = u.learning_goals || "";
+      document.getElementById("prof-bio").value = u.bio || "";
+      renderSubjectChips();
+
+      const aiCard = document.getElementById("profile-ai-card");
+      aiCard.className = `alert ${ai.configured ? "alert-success" : "alert-warning"}`;
+      aiCard.innerHTML = `<div><strong>${ai.configured ? "Live AI Active" : "Safe Demo Mode"}:</strong> ${EduMate.escapeHtml(ai.message)}</div>`;
+
+      // Load academic progress snapshot
+      try {
+        const dash = await EduMate.apiFetch("/api/dashboard");
+        const s = dash.stats;
+        document.getElementById("prof-stat-progress").textContent = `${s.learning_progress}%`;
+        document.getElementById("prof-stat-score").textContent = `${s.average_score}%`;
+        document.getElementById("prof-stat-hours").textContent = `${s.study_hours}h`;
+        document.getElementById("prof-stat-tasks").textContent = `${s.tasks_completed}/${s.tasks_total}`;
+      } catch (_) {}
+
+      document.getElementById("profile-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("save-profile-btn");
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span> Saving...';
+
+        try {
+          const res = await EduMate.apiFetch("/api/profile", {
+            method: "PUT",
+            body: JSON.stringify({
+              full_name: document.getElementById("prof-name").value.trim(),
+              daily_study_goal: Number(document.getElementById("prof-goal").value),
+              college: document.getElementById("prof-college").value.trim(),
+              major: document.getElementById("prof-major").value.trim(),
+              semester: document.getElementById("prof-semester").value.trim(),
+              learning_level: document.getElementById("prof-level").value,
+              reminders_enabled: document.getElementById("prof-reminders").checked,
+              preferred_subjects: Array.from(selectedSubjects),
+              learning_goals: document.getElementById("prof-learning-goals").value.trim(),
+              bio: document.getElementById("prof-bio").value.trim(),
+            }),
+          });
+          document.getElementById("profile-header-name").textContent = res.user.full_name;
+          document.getElementById("profile-avatar-lg").textContent = EduMate.getInitials(res.user.full_name);
+          document.getElementById("profile-level-badge").textContent = res.user.learning_level;
+          document.getElementById("topbar-username").textContent = res.user.full_name.split(" ")[0];
+          document.getElementById("topbar-avatar").textContent = EduMate.getInitials(res.user.full_name);
+          EduMate.showToast("Profile updated successfully!", "success");
+        } catch (err) {
+          EduMate.showToast(err.message, "error");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Save Profile Changes";
+        }
+      });
+
+      document.getElementById("password-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("save-pw-btn");
+        btn.disabled = true;
+        try {
+          await EduMate.apiFetch("/api/profile/password", {
+            method: "PUT",
+            body: JSON.stringify({
+              current_password: document.getElementById("cur-pw").value,
+              new_password: document.getElementById("new-pw").value,
+            }),
+          });
+          document.getElementById("password-form").reset();
+          EduMate.showToast("Password updated successfully!", "success");
+        } catch (err) {
+          EduMate.showToast(err.message, "error");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+  </script>
+</body>
+</html>

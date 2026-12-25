@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Study Planner – EduMate AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-wrapper">
+      <header id="app-topbar" class="topbar"></header>
+
+      <main class="page-content">
+        <div id="demo-mode-banner" class="alert alert-warning" style="display:none;"></div>
+
+        <div class="planner-layout">
+          <!-- Left: AI Plan Generator + Custom Task Form -->
+          <div style="display:flex; flex-direction:column; gap:20px;">
+            <section class="card">
+              <h2 class="card-title" style="margin-bottom:4px;">Create AI Study Plan</h2>
+              <p class="card-subtitle" style="margin-bottom:16px;">Specify subjects, topics, and daily study time</p>
+
+              <form id="planner-generate-form">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                  <label class="form-label" style="margin:0;">Subjects & Topics *</label>
+                  <button type="button" id="add-subject-row-btn" class="btn btn-secondary btn-sm">+ Add Subject</button>
+                </div>
+
+                <div id="subject-rows-container" style="margin-bottom:14px;"></div>
+
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label class="form-label" for="planner-hours">Hours / Day</label>
+                    <input type="number" id="planner-hours" class="form-control" min="0.5" max="12" step="0.5" value="3" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="planner-days">Duration</label>
+                    <select id="planner-days" class="form-control">
+                      <option value="3">3 Days (Sprint)</option>
+                      <option value="5">5 Days (Weekday)</option>
+                      <option value="7" selected>7 Days (Full Week)</option>
+                      <option value="14">14 Days (Exam Prep)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="planner-window">Preferred Study Time</label>
+                  <select id="planner-window" class="form-control">
+                    <option value="Morning">Morning Focus</option>
+                    <option value="Afternoon">Afternoon Sessions</option>
+                    <option value="Evening" selected>Evening Deep Work</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="planner-goal">Exam / Goal Note (Optional)</label>
+                  <input type="text" id="planner-goal" class="form-control" placeholder="e.g. Midterm exams next Friday" />
+                </div>
+
+                <button type="submit" id="generate-plan-btn" class="btn btn-primary" style="width:100%;">
+                  Generate Personalized Schedule
+                </button>
+              </form>
+            </section>
+
+            <!-- Add Custom Task to Active Plan -->
+            <section class="card">
+              <h3 class="card-title" style="margin-bottom:4px;">Add Custom Task</h3>
+              <p class="card-subtitle" style="margin-bottom:14px;">Insert an extra task into the active study plan</p>
+
+              <form id="add-custom-task-form">
+                <div class="form-group">
+                  <label class="form-label" for="custom-task-title">Task Description *</label>
+                  <input type="text" id="custom-task-title" class="form-control" placeholder="e.g. Solve 2 past midterm papers" required />
+                </div>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label class="form-label" for="custom-task-subject">Subject *</label>
+                    <input type="text" id="custom-task-subject" class="form-control" placeholder="e.g. DBMS" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="custom-task-topic">Topic</label>
+                    <input type="text" id="custom-task-topic" class="form-control" placeholder="e.g. Indexing" />
+                  </div>
+                </div>
+                <div class="form-grid-3">
+                  <div class="form-group">
+                    <label class="form-label" for="custom-task-day">Day #</label>
+                    <input type="number" id="custom-task-day" class="form-control" min="1" max="14" value="1" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="custom-task-duration">Mins</label>
+                    <input type="number" id="custom-task-duration" class="form-control" min="10" max="240" value="45" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="custom-task-priority">Priority</label>
+                    <select id="custom-task-priority" class="form-control">
+                      <option value="High">High</option>
+                      <option value="Medium" selected>Medium</option>
+                      <option value="Low">Low</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label class="form-label" for="custom-task-due">Due Date</label>
+                    <input type="date" id="custom-task-due" class="form-control" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="custom-task-reminder">Reminder Time</label>
+                    <input type="time" id="custom-task-reminder" class="form-control" value="19:00" />
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-secondary" style="width:100%;">Add Task to Plan</button>
+              </form>
+            </section>
+          </div>
+
+          <!-- Right: Active Schedule Viewer (Daily & Weekly) -->
+          <section class="card">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px;">
+              <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:220px;">
+                <select id="saved-plans-select" class="form-control" style="max-width:340px;"></select>
+                <button type="button" id="delete-plan-btn" class="btn btn-danger-soft btn-sm">Delete Plan</button>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <select id="status-filter-select" class="form-control" style="width:auto; padding:6px 10px; font-size:0.84rem;">
+                  <option value="all">All Tasks</option>
+                  <option value="pending">Pending Only</option>
+                  <option value="completed">Completed Only</option>
+                </select>
+                <button type="button" id="view-daily-btn" class="btn btn-primary btn-sm">Daily Plan</button>
+                <button type="button" id="view-weekly-btn" class="btn btn-secondary btn-sm">Weekly Overview</button>
+              </div>
+            </div>
+
+            <div id="planner-reminders-bar" class="alert alert-info" style="display:none; justify-content:space-between; align-items:center;"></div>
+
+            <div style="padding:16px; border-radius:var(--radius-md); background:var(--bg-canvas); border:1px solid var(--border-color); margin-bottom:20px;">
+              <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                <h2 id="active-plan-title" style="font-size:1.15rem;">Loading...</h2>
+                <span id="active-plan-progress-text" class="badge badge-primary">0% completed</span>
+              </div>
+              <p id="active-plan-summary" style="font-size:0.88rem; color:var(--text-secondary); margin-bottom:12px;"></p>
+              <div class="progress-track">
+                <div class="progress-fill" id="active-plan-progress-bar" style="width:0%;"></div>
+              </div>
+            </div>
+
+            <div id="plan-schedule-content">
+              <p style="color:var(--text-muted);">Loading your study schedule...</p>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/script.js"></script>
+  <script src="/js/planner.js"></script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In – EduMate AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="auth-shell">
+    <!-- Left Showcase -->
+    <aside class="auth-showcase">
+      <a href="/" class="brand-logo" style="color:#FFF; position:relative; z-index:1;">
+        <span class="brand-icon" style="background:rgba(255,255,255,0.2); box-shadow:none;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/></svg>
+        </span>
+        <span>EduMate AI</span>
+      </a>
+
+      <div class="auth-showcase-content">
+        <h1>Learn Smarter.<br />Grow Faster.</h1>
+        <p>Sign in to access your AI tutor, adaptive quizzes, personalized study schedule, and progress analytics.</p>
+        <div class="auth-feature-list">
+          <div class="auth-feature-item">Step-by-step AI Doubt Solver with saved history</div>
+          <div class="auth-feature-item">Instant MCQ Quiz Generator & smart explanations</div>
+          <div class="auth-feature-item">Automated Weak-Topic Detection & Study Plans</div>
+        </div>
+      </div>
+
+      <div style="font-size:0.85rem; color:rgba(255,255,255,0.75); position:relative; z-index:1;">
+        EduMate AI – Smart Learning Assistant
+      </div>
+    </aside>
+
+    <!-- Right Form Pane -->
+    <main class="auth-form-pane">
+      <div class="auth-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:22px;">
+          <div>
+            <h2 style="font-size:1.55rem;">Welcome back</h2>
+            <p style="color:var(--text-muted); font-size:0.9rem;">Sign in to continue your learning streak</p>
+          </div>
+          <button class="btn btn-ghost btn-sm" data-theme-toggle aria-label="Toggle theme"></button>
+        </div>
+
+        <div id="login-error" class="alert alert-danger" style="display:none;"></div>
+
+        <form id="login-form" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="login-email">Email Address</label>
+            <input type="email" id="login-email" class="form-control" placeholder="student@university.edu" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="login-password">Password</label>
+            <input type="password" id="login-password" class="form-control" placeholder="Enter your password" required />
+          </div>
+
+          <button type="submit" id="login-submit-btn" class="btn btn-primary" style="width:100%; padding:12px;">
+            Sign In
+          </button>
+        </form>
+
+        <div class="auth-divider">OR TRY INSTANT DEMO</div>
+
+        <button type="button" id="demo-login-btn" class="btn btn-secondary" style="width:100%; padding:11px;">
+          Sign In as Demo Student (Alex Rivera)
+        </button>
+        <p style="text-align:center; font-size:0.8rem; color:var(--text-muted); margin-top:8px;">
+          Demo credentials: <code>alex@edumate.edu</code> / <code>demo1234</code>
+        </p>
+
+        <p style="text-align:center; margin-top:22px; font-size:0.9rem; color:var(--text-secondary);">
+          New to EduMate AI? <a href="/register" style="color:var(--primary); font-weight:600;">Create an account</a>
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/script.js"></script>
+  <script>
+    const loginForm = document.getElementById("login-form");
+    const errorBox = document.getElementById("login-error");
+    const submitBtn = document.getElementById("login-submit-btn");
+    const demoBtn = document.getElementById("demo-login-btn");
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.style.display = "flex";
+    }
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorBox.style.display = "none";
+
+      const email = document.getElementById("login-email").value.trim();
+      const password = document.getElementById("login-password").value;
+
+      if (!email || !password) {
+        showError("Please enter both your email address and password.");
+        return;
+      }
+
+      const orig = submitBtn.innerHTML;
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="spinner"></span> Signing in...';
+
+      try {
+        await EduMate.apiFetch("/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ email, password }),
+        });
+        window.location.href = "/dashboard";
+      } catch (err) {
+        showError(err.message);
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = orig;
+      }
+    });
+
+    demoBtn.addEventListener("click", async () => {
+      demoBtn.disabled = true;
+      demoBtn.innerHTML = '<span class="spinner spinner-primary"></span> Signing in...';
+      try {
+        await EduMate.apiFetch("/api/auth/demo", { method: "POST" });
+        window.location.href = "/dashboard";
+      } catch (err) {
+        showError(err.message);
+        demoBtn.disabled = false;
+        demoBtn.textContent = "Sign In as Demo Student (Alex Rivera)";
+      }
+    });
+  </script>
+</body>
+</html>

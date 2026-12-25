@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Account – EduMate AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="auth-shell">
+    <aside class="auth-showcase">
+      <a href="/" class="brand-logo" style="color:#FFF; position:relative; z-index:1;">
+        <span class="brand-icon" style="background:rgba(255,255,255,0.2); box-shadow:none;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/></svg>
+        </span>
+        <span>EduMate AI</span>
+      </a>
+
+      <div class="auth-showcase-content">
+        <h1>Your Personal AI<br />Academic Co-Pilot</h1>
+        <p>Join thousands of college students organizing study schedules, mastering difficult concepts, and tracking exam readiness.</p>
+        <div class="auth-feature-list">
+          <div class="auth-feature-item">Tailored to your college major & semester</div>
+          <div class="auth-feature-item">Tracks quiz mastery & study hours automatically</div>
+          <div class="auth-feature-item">Private SQLite persistence for all your progress</div>
+        </div>
+      </div>
+
+      <div style="font-size:0.85rem; color:rgba(255,255,255,0.75); position:relative; z-index:1;">
+        EduMate AI – Learn Smarter. Grow Faster.
+      </div>
+    </aside>
+
+    <main class="auth-form-pane">
+      <div class="auth-card" style="max-width:500px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+          <div>
+            <h2 style="font-size:1.55rem;">Create student account</h2>
+            <p style="color:var(--text-muted); font-size:0.9rem;">Start your personalized AI learning workspace</p>
+          </div>
+          <button class="btn btn-ghost btn-sm" data-theme-toggle aria-label="Toggle theme"></button>
+        </div>
+
+        <div id="register-error" class="alert alert-danger" style="display:none;"></div>
+
+        <form id="register-form" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="reg-name">Full Name *</label>
+            <input type="text" id="reg-name" class="form-control" placeholder="e.g. Priya Sharma" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="reg-email">College / Personal Email *</label>
+            <input type="email" id="reg-email" class="form-control" placeholder="priya@college.edu" required />
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="reg-college">College / University</label>
+              <input type="text" id="reg-college" class="form-control" placeholder="e.g. IIT / State Univ" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="reg-major">Major / Branch</label>
+              <input type="text" id="reg-major" class="form-control" placeholder="e.g. Computer Science" />
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="reg-password">Password *</label>
+              <input type="password" id="reg-password" class="form-control" placeholder="Min 6 characters" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="reg-confirm">Confirm Password *</label>
+              <input type="password" id="reg-confirm" class="form-control" placeholder="Re-enter password" required />
+            </div>
+          </div>
+
+          <button type="submit" id="reg-submit-btn" class="btn btn-primary" style="width:100%; padding:12px;">
+            Create Account & Launch Dashboard
+          </button>
+        </form>
+
+        <p style="text-align:center; margin-top:20px; font-size:0.9rem; color:var(--text-secondary);">
+          Already have an account? <a href="/login" style="color:var(--primary); font-weight:600;">Sign in</a>
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/script.js"></script>
+  <script>
+    const regForm = document.getElementById("register-form");
+    const errBox = document.getElementById("register-error");
+    const submitBtn = document.getElementById("reg-submit-btn");
+
+    function showErr(msg) {
+      errBox.textContent = msg;
+      errBox.style.display = "flex";
+    }
+
+    regForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errBox.style.display = "none";
+
+      const full_name = document.getElementById("reg-name").value.trim();
+      const email = document.getElementById("reg-email").value.trim();
+      const college = document.getElementById("reg-college").value.trim();
+      const major = document.getElementById("reg-major").value.trim();
+      const password = document.getElementById("reg-password").value;
+      const confirm = document.getElementById("reg-confirm").value;
+
+      if (full_name.length < 2) return showErr("Please enter your full name.");
+      if (!email.includes("@")) return showErr("Please enter a valid email address.");
+      if (password.length < 6) return showErr("Password must be at least 6 characters.");
+      if (password !== confirm) return showErr("Passwords do not match.");
+
+      const orig = submitBtn.innerHTML;
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="spinner"></span> Creating Account...';
+
+      try {
+        await EduMate.apiFetch("/api/auth/register", {
+          method: "POST",
+          body: JSON.stringify({ full_name, email, college, major, password }),
+        });
+        window.location.href = "/dashboard";
+      } catch (err) {
+        showErr(err.message);
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = orig;
+      }
+    });
+  </script>
+</body>
+</html>

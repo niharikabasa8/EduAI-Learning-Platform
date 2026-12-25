@@ -1,0 +1,16 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+database/*.db
+database/*.sqlite
+database/*.sqlite3
+uploads/
+.DS_Store
+Thumbs.db
+
+pylingual/
+recovered_app/
+app_bytecode_disassembly.txt

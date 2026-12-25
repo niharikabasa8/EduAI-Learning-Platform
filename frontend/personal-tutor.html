@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Personal Tutor – EduMate AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-wrapper">
+      <header id="app-topbar" class="topbar"></header>
+
+      <main class="page-content">
+        <div id="demo-mode-banner" class="alert alert-warning" style="display:none;"></div>
+
+        <div class="chat-workspace">
+          <!-- Left: Adaptive Profile & Tutor Sessions -->
+          <aside class="card" style="display:flex; flex-direction:column; gap:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <h3 class="card-title">Personal AI Tutor</h3>
+                <p class="card-subtitle">Adaptive 1-on-1 coaching</p>
+              </div>
+              <button type="button" id="new-tutor-btn" class="btn btn-primary btn-sm">+ New</button>
+            </div>
+
+            <!-- Adaptive Context Card -->
+            <div id="adaptive-profile-box" style="padding:12px; border-radius:var(--radius-md); background:var(--brand-gradient-soft); border:1px solid rgba(79,70,229,0.2); font-size:0.83rem;">
+              <strong style="color:var(--primary); display:block; margin-bottom:4px;">Adaptive Learning Profile</strong>
+              <div id="adaptive-profile-text" style="color:var(--text-secondary);">Loading your performance context...</div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="tutor-subject">Subject</label>
+              <input type="text" id="tutor-subject" class="form-control" list="tutor-subject-list" value="Data Structures & Algorithms" />
+              <datalist id="tutor-subject-list">
+                <option value="Data Structures & Algorithms"></option>
+                <option value="Python Programming"></option>
+                <option value="Operating Systems"></option>
+                <option value="Database Management Systems"></option>
+                <option value="Machine Learning"></option>
+                <option value="Probability & Statistics"></option>
+                <option value="Calculus & Linear Algebra"></option>
+                <option value="Physics & Thermodynamics"></option>
+              </datalist>
+            </div>
+
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="tutor-level">Your Learning Level</label>
+              <select id="tutor-level" class="form-control">
+                <option value="Beginner">Beginner (Analogies &amp; Intuition)</option>
+                <option value="Intermediate" selected>Intermediate (Examples &amp; Practice)</option>
+                <option value="Advanced">Advanced (Deep Rigor &amp; Trade-offs)</option>
+              </select>
+            </div>
+
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <span style="font-size:0.78rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Tutoring Sessions</span>
+                <a href="/chat-history?mode=tutor" style="font-size:0.78rem; color:var(--primary); font-weight:600;">All History</a>
+              </div>
+              <div id="tutor-threads" class="thread-list">
+                <p style="font-size:0.82rem; color:var(--text-muted);">Loading sessions...</p>
+              </div>
+            </div>
+
+            <div>
+              <div style="margin-bottom:8px; font-size:0.78rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Quick Starters</div>
+              <div style="display:flex; flex-direction:column; gap:7px;">
+                <button type="button" class="prompt-chip" data-tutor-prompt="Teach me Dynamic Programming using a simple everyday analogy and a worked Python example.">
+                  Teach Dynamic Programming simply
+                </button>
+                <button type="button" class="prompt-chip" data-tutor-prompt="Explain Virtual Memory & Paging like I'm learning it for the first time, then give me a practice check.">
+                  Master Virtual Memory &amp; Paging
+                </button>
+                <button type="button" class="prompt-chip" data-tutor-prompt="Help me improve my weak topics based on my recent quiz scores.">
+                  Coach me on my weak topics
+                </button>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Right: Interactive Adaptive Tutor Workspace -->
+          <section class="card chat-panel">
+            <div style="padding:16px 22px; border-bottom:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center; gap:12px;">
+              <div>
+                <h2 id="tutor-session-title" style="font-size:1.05rem;">Personal 1-on-1 Tutoring Session</h2>
+                <p style="font-size:0.82rem; color:var(--text-muted);">Explains tough ideas with analogies, worked examples &amp; adaptive next steps</p>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <span class="badge badge-primary" id="tutor-level-pill">Intermediate</span>
+                <button type="button" id="delete-tutor-btn" class="btn btn-danger-soft btn-sm" style="display:none;">Delete</button>
+              </div>
+            </div>
+
+            <div id="tutor-messages" class="chat-messages">
+              <div class="empty-state" style="margin:auto; max-width:520px;">
+                <h3>Start Your Personalized Lesson</h3>
+                <p style="font-size:0.9rem;">Tell your tutor what concept you're learning or struggling with. Explanations adapt automatically to your quiz performance and selected level.</p>
+              </div>
+            </div>
+
+            <form id="tutor-form" class="chat-composer">
+              <textarea
+                id="tutor-input"
+                class="form-control"
+                rows="2"
+                style="min-height:48px; max-height:140px;"
+                placeholder="Ask your tutor to explain a concept, give an example, or check your answer..."
+                required
+              ></textarea>
+              <button type="submit" id="tutor-send-btn" class="btn btn-primary" style="height:48px; padding:0 22px;">
+                Learn
+              </button>
+            </form>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/script.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      await EduMate.initAppShell("personal-tutor", "AI Personal Tutor");
+
+      const subjectInput = document.getElementById("tutor-subject");
+      const levelSelect = document.getElementById("tutor-level");
+      const levelPill = document.getElementById("tutor-level-pill");
+      const profileText = document.getElementById("adaptive-profile-text");
+      const threadsEl = document.getElementById("tutor-threads");
+      const messagesEl = document.getElementById("tutor-messages");
+      const sessionTitleEl = document.getElementById("tutor-session-title");
+      const deleteBtn = document.getElementById("delete-tutor-btn");
+      const newBtn = document.getElementById("new-tutor-btn");
+      const form = document.getElementById("tutor-form");
+      const inputEl = document.getElementById("tutor-input");
+      const sendBtn = document.getElementById("tutor-send-btn");
+
+      let threads = [];
+      let activeConvId = null;
+      let messages = [];
+
+      levelSelect.addEventListener("change", () => {
+        levelPill.textContent = levelSelect.value;
+      });
+
+      async function loadAdaptiveContext() {
+        try {
+          const data = await EduMate.apiFetch("/api/tutor/context");
+          const p = data.profile || {};
+          if (p.learning_level && [...levelSelect.options].some((o) => o.value === p.learning_level)) {
+            levelSelect.value = p.learning_level;
+            levelPill.textContent = p.learning_level;
+          }
+          const params = new URLSearchParams(window.location.search);
+          if (params.get("subject")) {
+            subjectInput.value = params.get("subject");
+          } else if (p.preferred_subjects && p.preferred_subjects.length) {
+            subjectInput.value = p.preferred_subjects[0];
+          }
+
+          const weakNames = (p.weak_topics || []).slice(0, 2).map((w) => `${w.topic} (${w.percentage}%)`).join(", ");
+          profileText.innerHTML = `
+            <div>Quiz Avg: <strong>${p.average_score || 0}%</strong> (${p.total_quizzes || 0} quizzes)</div>
+            ${weakNames ? `<div style="margin-top:3px;">Focus Areas: <strong>${EduMate.escapeHtml(weakNames)}</strong></div>` : ""}
+          `;
+        } catch (_) {
+          profileText.textContent = "Personalized to your active session.";
+        }
+      }
+
+      function renderThreads() {
+        if (!threads.length) {
+          threadsEl.innerHTML = `<p style="font-size:0.82rem; color:var(--text-muted);">No tutoring sessions yet.</p>`;
+          return;
+        }
+        threadsEl.innerHTML = threads
+          .map(
+            (c) => `
+          <div class="thread-item ${c.id === activeConvId ? "active" : ""}" data-tutor-conv="${c.id}">
+            <div style="min-width:0; flex:1;">
+              <div class="thread-item-title">${EduMate.escapeHtml(c.title)}</div>
+              <div class="thread-item-meta">${EduMate.escapeHtml(c.subject)} • ${EduMate.escapeHtml(c.level)}</div>
+            </div>
+          </div>`
+          )
+          .join("");
+
+        threadsEl.querySelectorAll("[data-tutor-conv]").forEach((el) => {
+          el.addEventListener("click", () => loadSession(Number(el.dataset.tutorConv)));
+        });
+      }
+
+      function renderMessages() {
+        deleteBtn.style.display = activeConvId ? "inline-flex" : "none";
+        if (!messages.length) {
+          messagesEl.innerHTML = `
+            <div class="empty-state" style="margin:auto; max-width:520px;">
+              <h3>Start Your Personalized Lesson</h3>
+              <p style="font-size:0.9rem;">Tell your tutor what concept you're learning. Get simple analogies, worked practical examples, and adaptive follow-up suggestions.</p>
+            </div>`;
+          return;
+        }
+
+        messagesEl.innerHTML = messages
+          .map((m) => {
+            if (m.role === "user") {
+              return `
+                <div class="chat-bubble-user fade-in-up">
+                  <div style="font-size:0.75rem; opacity:0.85; margin-bottom:4px;">You • ${EduMate.formatRelativeTime(m.created_at)}</div>
+                  <div>${EduMate.formatRichText(m.content)}</div>
+                </div>`;
+            }
+
+            const r = m.structured || {};
+            const examplesHtml = (r.practical_examples || [])
+              .map(
+                (ex) => `
+              <div class="diff-card" style="margin-top:8px;">
+                <strong style="font-size:0.88rem; color:var(--primary);">${EduMate.escapeHtml(ex.title)}</strong>
+                <div style="font-size:0.88rem; margin-top:6px;">${EduMate.formatRichText(ex.content)}</div>
+                ${ex.takeaway ? `<div style="font-size:0.82rem; color:var(--text-muted); margin-top:6px;"><em>Takeaway: ${EduMate.escapeHtml(ex.takeaway)}</em></div>` : ""}
+              </div>`
+              )
+              .join("");
+
+            const pitfallsHtml = (r.common_pitfalls || [])
+              .map((pt) => `<li>${EduMate.escapeHtml(pt)}</li>`)
+              .join("");
+
+            const suggestionsHtml = (r.learning_suggestions || [])
+              .map(
+                (sug) => `<button type="button" class="btn btn-secondary btn-sm tutor-sug-chip" data-sug="${EduMate.escapeHtml(sug)}">${EduMate.escapeHtml(sug)}</button>`
+              )
+              .join("");
+
+            return `
+              <div class="chat-bubble-ai fade-in-up">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;">
+                  <strong style="color:var(--primary); font-size:0.9rem;">Personal AI Tutor</strong>
+                  ${m.is_demo ? `<span class="badge badge-warning">Safe Demo Mode</span>` : `<span class="badge badge-success">Adaptive AI</span>`}
+                </div>
+                ${r.adaptive_note ? `<div class="alert alert-info" style="padding:8px 12px; font-size:0.82rem; margin-bottom:10px;"><div>${EduMate.escapeHtml(r.adaptive_note)}</div></div>` : ""}
+                <div style="font-size:0.94rem;">${EduMate.formatRichText(r.concept_overview || m.content)}</div>
+
+                ${examplesHtml ? `<div class="ai-answer-section"><strong style="font-size:0.88rem;">Practical Worked Examples:</strong>${examplesHtml}</div>` : ""}
+                ${pitfallsHtml ? `<div class="ai-answer-section"><strong style="font-size:0.88rem;">Common Pitfalls to Avoid:</strong><ul class="ai-answer-steps" style="list-style:disc; font-size:0.88rem;">${pitfallsHtml}</ul></div>` : ""}
+                ${
+                  r.quick_check_question
+                    ? `<div class="ai-answer-section" style="font-size:0.88rem;">
+                         <strong style="color:var(--secondary);">Quick Check:</strong> ${EduMate.escapeHtml(r.quick_check_question)}
+                       </div>`
+                    : ""
+                }
+                ${suggestionsHtml ? `<div class="ai-answer-section"><div style="font-size:0.8rem; font-weight:700; color:var(--text-muted); margin-bottom:8px;">SUGGESTED NEXT STEPS</div><div style="display:flex; flex-wrap:wrap; gap:6px;">${suggestionsHtml}</div></div>` : ""}
+              </div>`;
+          })
+          .join("");
+
+        messagesEl.querySelectorAll(".tutor-sug-chip").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            inputEl.value = btn.dataset.sug || "";
+            inputEl.focus();
+          });
+        });
+
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+
+      async function loadThreads(selectLatest = false) {
+        try {
+          const data = await EduMate.apiFetch("/api/conversations?mode=tutor");
+          threads = data.conversations || [];
+          if (selectLatest && threads.length && !activeConvId) {
+            await loadSession(threads[0].id);
+          } else {
+            renderThreads();
+          }
+        } catch (_) {}
+      }
+
+      async function loadSession(convId) {
+        try {
+          const data = await EduMate.apiFetch(`/api/conversations/${convId}`);
+          activeConvId = data.conversation.id;
+          sessionTitleEl.textContent = data.conversation.title;
+          subjectInput.value = data.conversation.subject;
+          if ([...levelSelect.options].some((o) => o.value === data.conversation.level)) {
+            levelSelect.value = data.conversation.level;
+            levelPill.textContent = data.conversation.level;
+          }
+          messages = data.messages || [];
+          renderThreads();
+          renderMessages();
+        } catch (err) {
+          EduMate.showToast(err.message, "error");
+        }
+      }
+
+      function startNew() {
+        activeConvId = null;
+        messages = [];
+        sessionTitleEl.textContent = "Personal 1-on-1 Tutoring Session";
+        renderThreads();
+        renderMessages();
+        inputEl.focus();
+      }
+
+      newBtn.addEventListener("click", startNew);
+
+      deleteBtn.addEventListener("click", async () => {
+        if (!activeConvId) return;
+        try {
+          await EduMate.apiFetch(`/api/conversations/${activeConvId}`, { method: "DELETE" });
+          threads = threads.filter((t) => t.id !== activeConvId);
+          startNew();
+          EduMate.showToast("Tutoring session deleted.", "success");
+        } catch (err) {
+          EduMate.showToast(err.message, "error");
+        }
+      });
+
+      document.querySelectorAll("[data-tutor-prompt]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          inputEl.value = btn.dataset.tutorPrompt || "";
+          inputEl.focus();
+        });
+      });
+
+      inputEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          form.requestSubmit();
+        }
+      });
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const message = inputEl.value.trim();
+        if (message.length < 2) return;
+
+        const orig = sendBtn.innerHTML;
+        sendBtn.disabled = true;
+        sendBtn.innerHTML = `<span class="spinner"></span> Teaching...`;
+
+        const thinking = document.createElement("div");
+        thinking.className = "chat-bubble-ai";
+        thinking.innerHTML = `<div style="display:flex; align-items:center; gap:10px;"><span class="spinner spinner-primary"></span><span>Personalizing lesson &amp; examples...</span></div>`;
+        messagesEl.appendChild(thinking);
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+
+        try {
+          const res = await EduMate.apiFetch("/api/tutor/chat", {
+            method: "POST",
+            body: JSON.stringify({
+              conversation_id: activeConvId,
+              subject: subjectInput.value.trim() || "Computer Science",
+              learning_level: levelSelect.value,
+              message,
+            }),
+          });
+          inputEl.value = "";
+          if (!activeConvId) {
+            activeConvId = res.conversation_id;
+            await loadSession(activeConvId);
+            await loadThreads(false);
+          } else {
+            messages.push(res.user_message, res.assistant_message);
+            renderMessages();
+            await loadThreads(false);
+          }
+          if (res.notice) EduMate.showToast(res.notice, "info");
+        } catch (err) {
+          thinking.remove();
+          EduMate.showToast(err.message, "error");
+        } finally {
+          sendBtn.disabled = false;
+          sendBtn.innerHTML = orig;
+        }
+      });
+
+      await loadAdaptiveContext();
+      const params = new URLSearchParams(window.location.search);
+      const reqConv = Number(params.get("conv"));
+      if (reqConv) {
+        await loadThreads(false);
+        await loadSession(reqConv);
+      } else {
+        await loadThreads(false);
+      }
+    });
+  </script>
+</body>
+</html>
