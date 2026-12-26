@@ -946,54 +946,103 @@ def api_ask_doubt():
         conn.close()
 
 
-@app.route("/api/doubts", methods=["DELETE"])
-@login_required_api
-def api_clear_doubts():
-    conn = get_db_connection()
-    try:
-        conn.execute("DELETE FROM doubt_history WHERE user_id = ?", (session["user_id"],))
-        conn.commit()
-        return jsonify({"message": "Chat history cleared."})
-    finally:
-        conn.close()
-
-
-# ---------------------------------------------------------------------------
-# AI Quiz Generator API
-# ---------------------------------------------------------------------------
 
 @app.route("/api/quizzes/generate", methods=["POST"])
 @login_required_api
 def api_generate_quiz():
     data = request.get_json(silent=True) or {}
+
     subject = str(data.get("subject") or "").strip()
     topic = str(data.get("topic") or "").strip()
     difficulty = str(data.get("difficulty") or "Medium").strip()
+
+    pdf_id = data.get("pdf_id")
+    source_context = ""
 
     try:
         num_questions = int(data.get("num_questions", 5))
     except (TypeError, ValueError):
         num_questions = 5
+
     num_questions = max(3, min(10, num_questions))
 
-    if len(subject) < 2 or len(topic) < 2:
-        return jsonify({"error": "Please provide both a subject and a topic."}), 400
-
-    generated = generate_quiz(
-        subject=subject,
-        topic=topic,
-        difficulty=difficulty,
-        num_questions=num_questions,
-    )
-    questions = generated["questions"]
-
     conn = get_db_connection()
+
     try:
+        # Generate quiz from uploaded PDF
+        if pdf_id is not None:
+            try:
+                pdf_id = int(pdf_id)
+            except (TypeError, ValueError):
+                return jsonify({"error": "Invalid PDF ID."}), 400
+
+            pdf_row = conn.execute(
+                """
+                SELECT id, filename
+                FROM pdf_documents
+                WHERE id = ? AND user_id = ?
+                """,
+                (pdf_id, session["user_id"]),
+            ).fetchone()
+
+            if not pdf_row:
+                return jsonify({"error": "PDF document not found."}), 404
+
+            page_rows = conn.execute(
+                """
+                SELECT page_number, text_content
+                FROM pdf_pages
+                WHERE pdf_id = ?
+                ORDER BY page_number ASC
+                """,
+                (pdf_id,),
+            ).fetchall()
+
+            pages = [
+                {
+                    "page_number": row["page_number"],
+                    "text_content": row["text_content"],
+                }
+                for row in page_rows
+            ]
+
+            source_context = build_pdf_context_text(
+                pages,
+                max_chars=16000
+            )
+
+            if not source_context.strip():
+                return jsonify({"error": "No readable content found in the PDF."}), 400
+
+            if not subject:
+                subject = "PDF Study"
+
+            if not topic:
+                topic = os.path.splitext(pdf_row["filename"])[0]
+
+        if len(subject) < 2 or len(topic) < 2:
+            return jsonify(
+                {"error": "Please provide both a subject and a topic."}
+            ), 400
+
+        generated = generate_quiz(
+            subject=subject,
+            topic=topic,
+            difficulty=difficulty,
+            num_questions=num_questions,
+            source_context=source_context,
+        )
+
+        questions = generated["questions"]
         now_ts = utc_now_iso()
+
         cursor = conn.cursor()
         cursor.execute(
             """
-            INSERT INTO quizzes (user_id, subject, topic, difficulty, questions_json, total_questions, is_demo, created_at)
+            INSERT INTO quizzes (
+                user_id, subject, topic, difficulty,
+                questions_json, total_questions, is_demo, created_at
+            )
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
@@ -1007,12 +1056,18 @@ def api_generate_quiz():
                 now_ts,
             ),
         )
+
         conn.commit()
         quiz_id = cursor.lastrowid
 
-        # Send questions without correct_index to prevent client-side peeking
+        # Hide correct answers from the client
         client_questions = [
-            {"index": i, "question": q["question"], "options": q["options"]}
+            {
+                "index": i,
+                "question": q["question"],
+                "options": q["options"],
+                "question_type": q.get("question_type", "mcq"),
+            }
             for i, q in enumerate(questions)
         ]
 
@@ -1029,6 +1084,7 @@ def api_generate_quiz():
                 "created_at": now_ts,
             }
         ), 201
+
     finally:
         conn.close()
 
@@ -1286,14 +1342,35 @@ def api_generate_plan():
         plan_id = cursor.lastrowid
 
         inserted_tasks = []
+
+        plan_start_date = datetime.now().date()
+
+        reminder_times = {
+            "morning": "09:00",
+            "afternoon": "14:00",
+            "evening": "18:00",
+            "night": "20:00",
+        }
+
+        reminder_time = reminder_times.get(
+            preferred_time.lower(), "18:00"
+        )
+
         for task in plan_payload["tasks"]:
+            due_date = (
+                plan_start_date
+                + timedelta(days=int(task["day_number"]) - 1)
+            ).isoformat()
+
             cursor.execute(
                 """
                 INSERT INTO study_tasks (
                     plan_id, user_id, day_number, day_label, subject, topic,
-                    task_title, duration_minutes, priority, completed, completed_at, created_at
+                    task_title, duration_minutes, priority,
+                    due_date, reminder_time, reminder_enabled,
+                    completed, completed_at, created_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, NULL, ?)
                 """,
                 (
                     plan_id,
@@ -1305,19 +1382,24 @@ def api_generate_plan():
                     task["task_title"],
                     task["duration_minutes"],
                     task["priority"],
+                    due_date,
+                    reminder_time,
                     now_ts,
                 ),
             )
+
             inserted_tasks.append(
                 {
                     "id": cursor.lastrowid,
                     "plan_id": plan_id,
                     **task,
+                    "due_date": due_date,
+                    "reminder_time": reminder_time,
+                    "reminder_enabled": True,
                     "completed": False,
                     "completed_at": None,
                 }
             )
-
         conn.commit()
         return jsonify(
             {
@@ -1591,6 +1673,7 @@ def _compile_progress_data(conn, user_id: int) -> Dict[str, Any]:
         "study_hours_by_subject": study_hours_by_subject,
         "weak_topics": weak_topics,
         "strong_topics": strong_topics,
+        "completed_topics": metrics["completed_topics"],
         "recommendations": recommendations,
         "ai_status": get_ai_config(),
     }
